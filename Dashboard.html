@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Dashboard (AC/DC Combined)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+<link rel="stylesheet" href="Dashboard_styles.css">
+</head>
+<body>
+
+<div class="dashboard-container">
+    
+<nav class="sidebar">
+    <div class="sidebar-logo">
+        <span style="border:none; padding: 0;">GCSW</span>
+    </div>
+    <ul class="nav-list">
+        <li class="nav-item active"> <a href="Dashboard.html"><i class='bx bxs-dashboard'></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="Analytics.html"><i class='bx bxs-bar-chart-alt-2'></i><span>Analytics</span></a></li>
+        <li class="nav-item"><a href="Manually.html"><i class='bx bx-slider-alt'></i><span>Manually</span></a></li>
+        <li class="nav-item"><a href="Settings.html"><i class='bx bxs-cog'></i><span>Settings</span></a></li>
+    </ul>
+</nav>
+
+<main class="main-content">
+    
+    <header class="main-header">
+        <h1>Dashboard</h1>
+        <div class="datetime">
+            <span id="current-date">Date: ...</span><br>
+            <span id="current-time">Time: ...</span>
+        </div>
+    </header>
+
+    <section class="sensor-row">
+        <div class="sensor-box temp">
+            <i class='bx bxs-thermometer'></i>
+            <div class="sensor-info">
+                <span class="sensor-value" id="sensor-temp">0.0 <span class="sensor-unit">°C</span></span>
+                <span class="sensor-label-main">Temperature</span>
+                <span class="sensor-label-sub">Air Temperature (°C)</span>
+            </div>
+        </div>
+        <div class="sensor-box humid">
+            <i class='bx bxs-droplet'></i>
+            <div class="sensor-info">
+                <span class="sensor-value" id="sensor-humid">0 <span class="sensor-unit">%</span></span>
+                <span class="sensor-label-main">Humidity</span>
+                <span class="sensor-label-sub">Relative Humidity (%RH)</span>
+            </div>
+        </div>
+        <div class="sensor-box ph">
+            <i class='bx bxs-vial'></i>
+            <div class="sensor-info">
+                <span class="sensor-value" id="sensor-ph">0.0</span>
+                <span class="sensor-label-main">Avg. pH</span>
+                <span class="sensor-label-sub">Potential of Hydrogen ( pH )</span>
+            </div>
+        </div>
+        <div class="sensor-box ec">
+            <i class='bx bxs-leaf'></i>
+            <div class="sensor-info">
+                <span class="sensor-value" id="sensor-ec">0</span>
+                <span class="sensor-label-main">Avg. EC</span>
+                <span class="sensor-label-sub">Electrical Conductivity ( ppm )</span>
+            </div>
+        </div>
+        <div class="sensor-box light">
+            <i class='bx bxs-sun'></i>
+            <div class="sensor-info">
+                <span class="sensor-value" id="sensor-light">0</span>
+                <span class="sensor-label-main">Light Level</span>
+                <span class="sensor-label-sub">Light Intensity ( Lux )</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-grid">
+        
+        <div class="grid-card plant-status-card">
+            <h3>Plant cultivation status</h3>
+            
+            <div class="plant-tabs">
+                <span id="tab-harvest" class="plant-tab active">Harvest</span>
+                <span id="tab-pot1" class="plant-tab">Pot 1</span>
+                <span id="tab-pot2" class="plant-tab">Pot 2</span>
+                <span id="tab-pot3" class="plant-tab">Pot 3</span>
+            </div>
+
+            <div id="plant-view-harvest" class="plant-view-container">
+                <div class="multi-ring-container">
+                    <div id="ring-pot1" class="chart-ring ring-L" style="--c: var(--c-cucumber); --p: 0%;"></div>
+                    <div id="ring-pot2" class="chart-ring ring-M" style="--c: var(--c-greenoak); --p: 0%;"></div>
+                    <div id="ring-pot3" class="chart-ring ring-S" style="--c: var(--c-scallions); --p: 0%;"></div>
+                    
+                    <div class="center-text-overlay">
+                        <span class="big-text" id="center-days-left">0</span>
+                        <span class="small-text">Days left (Max)</span>
+                    </div>
+                </div>
+
+                <div class="plant-legend-grid">
+                    <div class="legend-item align-left">
+                        <div class="legend-header"><span class="dot" style="background: var(--c-cucumber);"></span><span class="name" id="name-pot1">Empty</span></div>
+                        <div class="percent" id="percent-pot1">0%</div>
+                        <div class="sub-text" id="days-pot1">-/- Days</div>
+                    </div>
+                    <div class="legend-item align-left">
+                        <div class="legend-header"><span class="dot" style="background: var(--c-greenoak);"></span><span class="name" id="name-pot2">Empty</span></div>
+                        <div class="percent" id="percent-pot2">0%</div>
+                        <div class="sub-text" id="days-pot2">-/- Days</div>
+                    </div>
+                    <div class="legend-item align-left">
+                        <div class="legend-header"><span class="dot" style="background: var(--c-scallions);"></span><span class="name" id="name-pot3">Empty</span></div>
+                        <div class="percent" id="percent-pot3">0%</div>
+                        <div class="sub-text" id="days-pot3">-/- Days</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="plant-view-pot" class="plant-view-container pot-chart-style hidden-view">
+                <div class="multi-ring-container glow-effect"> 
+                    <div class="chart-ring ring-L" style="--c: var(--c-ph); --p: 100%;"></div>
+                    <div class="chart-ring ring-M" style="--c: var(--c-ec-dark); --p: 50%;"></div>
+                    <div class="chart-ring ring-S" style="--c: var(--c-light); --p: 75%;"></div>
+                    <div class="center-text-overlay">
+                        <span class="big-text">75%</span>
+                        <span class="small-text">Daily progress</span>
+                    </div>
+                </div>
+                <div class="plant-legend-grid">
+                    <div class="legend-item">
+                        <div class="legend-header"><span class="dot" style="background: var(--c-ph);"></span><span class="name">pH</span></div>
+                        <div class="percent">100%</div>
+                        <div class="sub-text">6.5/6.5 Latest</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-header"><span class="dot" style="background: var(--c-ec-dark);"></span><span class="name">EC</span></div>
+                        <div class="percent">50%</div>
+                        <div class="sub-text">0.6k/1.2k Latest</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-header"><span class="dot" style="background: var(--c-light);"></span><span class="name">Light</span></div>
+                        <div class="percent">75%</div>
+                        <div class="sub-text">6/8 hr today</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-card device-status-card">
+            <h3>Device status</h3>
+            <div class="device-tabs">
+                <span id="tab-ac" class="device-tab active">AC</span> <span id="tab-dc" class="device-tab">DC</span>
+            </div>
+            
+            <div id="device-status-ac" class="device-view-container">
+                <div class="status-lists-container">
+                    <div class="status-list">
+                        <div class="status-item"><span class="dot-d1-final off" id="heater1-dot"></span><span>Heater 1</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="heater2-dot"></span><span>Heater 2</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="OX1-dot"></span><span>Oxy 1</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="OX2-dot"></span><span>Oxy 2</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="OX3-dot"></span><span>Oxy 3</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="Light1-dot"></span><span>Light 1</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="Light2-dot"></span><span>Light 2</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="Light3-dot"></span><span>Light 3</span></div>
+                    </div>
+                    <div class="status-list">
+                        <div class="status-item"><span class="dot-d1-final off" id="SOI1-dot"></span><span>SOV 1</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="SOI2-dot"></span><span>SOV 2</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="SOI3-dot"></span><span>SOV 3</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="SOI4-dot"></span><span>SOV 4</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="SOI5-dot"></span><span>SOV 5</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="SOI6-dot"></span><span>SOV 6</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="device-status-dc" class="device-view-container hidden-view">
+                 <div class="status-lists-container">
+                    <div class="status-list">
+                        <div class="status-item"><span class="dot-d1-final off" id="Pump1-dot"></span><span>Acid pump (Pump 1)</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="Pump2-dot"></span><span>Alkali pump (Pump 2)</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="Pump3-dot"></span><span>Fert A pump (Pump 3)</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="Pump4-dot"></span><span>Fert B pump (Pump 4)</span></div>
+                    </div>
+                    <div class="status-list">
+                        <div class="status-item"><span class="dot-d1-final off" id="evap-pump-dot"></span><span>Evap pump</span></div>
+                        <div class="status-item"><span class="dot-d1-final off" id="vent-fan-dot"></span><span>Ventilation Fan</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-card device-operation-card">
+            <h3>Device operation</h3>
+            <div class="operation-list">
+                <div class="operation-item">
+                    <div class="op-label"><span class="op-label-main">Pump operation</span></div>
+                    <div class="op-label" style="margin-top: 8px;"><span>Evap pump</span><span class="op-percent" id="evap-pump-percent">0.0%</span></div>
+                    <div class="op-progress-container"><div class="op-progress-fill" id="evap-pump-fill"></div></div>
+                </div>
+                <div class="operation-item">
+                    <div class="op-label"><span class="op-label-main">Fan speed</span></div>
+                    <div class="op-label" style="margin-top: 8px;"><span>Ventilation fan</span><span class="op-percent" id="vent-fan-percent">0.0%</span></div>
+                    <div class="op-progress-container"><div class="op-progress-fill" id="vent-fan-fill"></div></div>
+                </div>
+                <div class="operation-item">
+                    <div class="op-label">
+                        <span class="op-label-main">Heater operation</span><span class="op-percent" id="heater-main-percent">0.0%</span> 
+                    </div>
+                    <div class="op-label" style="margin-top: 8px;"><span>Heater 1</span><span class="op-percent" id="heater1-percent">0.0%</span></div>
+                    <div class="op-progress-container"><div class="op-progress-fill" id="heater1-fill"></div></div>
+                    <div class="op-label" style="margin-top: 8px;"><span>Heater 2</span><span class="op-percent" id="heater2-percent">0.0%</span></div>
+                    <div class="op-progress-container"><div class="op-progress-fill" id="heater2-fill"></div></div>
+                </div>
+            </div>
+        </div>
+
+    </section> 
+</main> 
+</div> 
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+
+    // 🔥 Firebase Config (ตรวจสอบให้แน่ใจว่าถูกต้อง)
+    const firebaseConfig = {
+        apiKey: "AIzaSyC2R6F43-hKdOKMBg4Cs3Z5YSztwFrE2bM",
+        authDomain: "test-434fc.firebaseapp.com",
+        databaseURL: "https://test-434fc-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "test-434fc",
+        storageBucket: "test-434fc.firebasestorage.app",
+        messagingSenderId: "848902296999",
+        appId: "1:848902296999:web:69358d5d6bb7c3df509282",
+        measurementId: "G-F8ENJ0SDK9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const database = getDatabase(app);
+
+    // ============================================================
+    // 🥬 1. ดึงข้อมูลกราฟ Donut จาก SmartFarm/Settings/Config
+    // ============================================================
+    const configRef = ref(database, 'SmartFarm/Settings/Config');
+
+    onValue(configRef, (snapshot) => {
+        const data = snapshot.val();
+        
+        // ตรวจสอบว่ามีข้อมูล 'pots' และเป็น Array หรือไม่
+        if (data && data.pots) {
+            // ✅ แก้ไข: ดึงข้อมูลจาก Array pots[0], pots[1], pots[2] ตาม JSON
+            const p1 = calculatePlantProgress(data.pots[0]);
+            updateRingUI('pot1', p1, 'ring-pot1', 'name-pot1', 'percent-pot1', 'days-pot1');
+
+            const p2 = calculatePlantProgress(data.pots[1]);
+            updateRingUI('pot2', p2, 'ring-pot2', 'name-pot2', 'percent-pot2', 'days-pot2');
+
+            const p3 = calculatePlantProgress(data.pots[2]);
+            updateRingUI('pot3', p3, 'ring-pot3', 'name-pot3', 'percent-pot3', 'days-pot3');
+
+            // หาค่าวันคงเหลือที่มากที่สุด มาแสดงตรงกลาง
+            const maxDaysLeft = Math.max(p1.daysLeft, p2.daysLeft, p3.daysLeft);
+            const centerEl = document.getElementById('center-days-left');
+            if(centerEl) centerEl.innerText = (maxDaysLeft > 0) ? maxDaysLeft : 0;
+            
+        } else {
+            console.warn("⚠️ ไม่พบข้อมูล 'pots' ใน SmartFarm/Settings/Config");
+        }
+    });
+
+    // ฟังก์ชันคำนวณวัน (แก้ให้ใช้ Key ตาม JSON: name, date, harvest)
+    function calculatePlantProgress(potData) {
+        let result = {
+            name: "Empty", percent: 0, currentDay: 0, totalDays: 1, daysLeft: 0, hasData: false
+        };
+
+        // ✅ แก้ไข: เช็ค Key ตาม JSON: name, date, harvest
+        if (potData && potData.name && potData.date && potData.harvest) {
+            const name = potData.name;
+            const totalDays = parseInt(potData.harvest); // JSON ใช้ 'harvest' เก็บระยะเวลา
+            const startDate = new Date(potData.date);    // JSON ใช้ 'date'
+            const today = new Date();
+
+            const diffTime = today - startDate;
+            let currentDay = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            if (currentDay < 0) currentDay = 0;
+
+            let percent = (currentDay / totalDays) * 100;
+            let daysLeft = totalDays - currentDay;
+
+            result = {
+                name: name, percent: percent, currentDay: currentDay, totalDays: totalDays, daysLeft: daysLeft, hasData: true
+            };
+        }
+        return result;
+    }
+
+    // ฟังก์ชันอัปเดตหน้าจอ (UI)
+    function updateRingUI(potKey, data, ringId, nameId, percentId, daysId) {
+        const ringEl = document.getElementById(ringId);
+        const displayPercent = Math.min(100, Math.max(0, data.percent));
+        
+        if (ringEl) ringEl.style.setProperty('--p', `${displayPercent}%`);
+
+        const nameEl = document.getElementById(nameId);
+        if (nameEl) nameEl.innerText = data.name;
+
+        const percentEl = document.getElementById(percentId);
+        if (percentEl) percentEl.innerText = `${displayPercent.toFixed(0)}%`;
+
+        const daysEl = document.getElementById(daysId);
+        if (daysEl) {
+            if (data.hasData) {
+                daysEl.innerText = `${data.currentDay}/${data.totalDays} Days`;
+            } else {
+                daysEl.innerText = "-/- Days";
+            }
+        }
+    }
+
+    // ------------------------------------------------
+    // 🌡️ 2. ส่วน Sensor (แก้ไข Path ให้ตรงกับ JSON)
+    // ------------------------------------------------
+    
+    // ✅ แก้ไข: ใช้ 'Temp' แทน 'Temperature'
+    onValue(ref(database, 'Sensors/Room1/Temp'), (snap) => {
+        const val = snap.val();
+        if(typeof val === 'number') document.getElementById('sensor-temp').innerHTML = `${val.toFixed(1)} <span class="sensor-unit">°C</span>`;
+    });
+    // JSON: Sensors/Room1/Humidity
+    onValue(ref(database, 'Sensors/Room1/Humidity'), (snap) => {
+        const val = snap.val();
+        if(typeof val === 'number') document.getElementById('sensor-humid').innerHTML = `${val.toFixed(0)} <span class="sensor-unit">%</span>`;
+    });
+    // JSON: Sensors/Water/pH
+    onValue(ref(database, 'Sensors/Water/pH'), (snap) => {
+        const val = snap.val();
+        if(typeof val === 'number') document.getElementById('sensor-ph').innerText = val.toFixed(1);
+    });
+    // JSON: Sensors/Water/EC
+    onValue(ref(database, 'Sensors/Water/EC'), (snap) => {
+        const val = snap.val();
+        if(typeof val === 'number') document.getElementById('sensor-ec').innerText = val.toFixed(0);
+    });
+    // JSON: Sensors/Room1/Light
+    onValue(ref(database, 'Sensors/Room1/Light'), (snap) => {
+        const val = snap.val();
+        if(typeof val === 'number') document.getElementById('sensor-light').innerText = val.toFixed(0);
+    });
+
+
+    // ------------------------------------------------
+    // ⏰ 3. นาฬิกาและส่วนอื่นๆ
+    // ------------------------------------------------
+    function updateClock() {
+        const now = new Date();
+        const dateStr = `Date: ${now.getDate()} / ${now.getMonth() + 1} / ${now.getFullYear()}`;
+        const timeStr = `Time: ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        document.getElementById('current-date').innerText = dateStr;
+        document.getElementById('current-time').innerText = timeStr;
+    }
+    updateClock();
+    setInterval(updateClock, 1000); 
+
+    // Device Status (ตัวอย่าง)
+    const dotRelayDevices_AC = ["OX1", "OX2", "OX3", "SOI1", "SOI2", "SOI3", "SOI4", "SOI5", "SOI6", "Light1", "Light2", "Light3"];
+    const dotPercentDevices_AC = ["heater1", "heater2"];
+    const dotRelayDevices_DC = ["Pump1", "Pump2", "Pump3", "Pump4"];
+    const dotPercentDevices_DC = ["evap-pump", "vent-fan"];
+    const barPercentDevices = ["evap-pump", "vent-fan", "heater1", "heater2"];
+
+    function updateStatusDot(id, isOn) {
+        const el = document.getElementById(`${id}-dot`);
+        if(el) el.className = isOn ? "dot-d1-final on" : "dot-d1-final off";
+    }
+    function updateOperationBar(id, val) {
+        let v = Number(val); if(isNaN(v)) v=0; v = Math.max(0,Math.min(100,v));
+        const fill = document.getElementById(`${id}-fill`);
+        const txt = document.getElementById(`${id}-percent`);
+        if(fill) fill.style.width = v+"%";
+        if(txt) txt.innerText = v.toFixed(1)+"%";
+        if(id==='heater1') { 
+            const m = document.getElementById('heater-main-percent'); 
+            if(m) m.innerText = v.toFixed(1)+"%"; 
+        }
+    }
+
+    dotRelayDevices_AC.forEach(id => onValue(ref(database, `Device_Relay/${id}`), s => updateStatusDot(id, s.val()===1)));
+    dotPercentDevices_AC.forEach(id => onValue(ref(database, `control_percent/${id}-on-off`), s => updateStatusDot(id, s.val()===1)));
+    dotRelayDevices_DC.forEach(id => onValue(ref(database, `Device_Relay/${id}`), s => updateStatusDot(id, s.val()===1)));
+    dotPercentDevices_DC.forEach(id => onValue(ref(database, `control_percent/${id}-on-off`), s => updateStatusDot(id, s.val()===1)));
+    barPercentDevices.forEach(id => onValue(ref(database, `control_percent/${id}`), s => updateOperationBar(id, s.val())));
+
+    // Tab Logic
+    const plantTabs = document.querySelectorAll('.plant-tab');
+    plantTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            plantTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const vHarvest = document.getElementById('plant-view-harvest');
+            const vPot = document.getElementById('plant-view-pot');
+            
+            if (tab.id === 'tab-harvest') {
+                vHarvest.classList.remove('hidden-view');
+                vPot.classList.add('hidden-view');
+            } else {
+                vHarvest.classList.add('hidden-view');
+                vPot.classList.remove('hidden-view');
+            }
+        });
+    });
+
+    const dTabAC = document.getElementById('tab-ac');
+    const dTabDC = document.getElementById('tab-dc');
+    const dViewAC = document.getElementById('device-status-ac');
+    const dViewDC = document.getElementById('device-status-dc');
+
+    dTabAC.addEventListener('click', ()=>{ 
+        dTabAC.classList.add('active'); dTabDC.classList.remove('active'); 
+        dViewAC.classList.remove('hidden-view'); dViewDC.classList.add('hidden-view'); 
+    });
+    dTabDC.addEventListener('click', ()=>{ 
+        dTabAC.classList.remove('active'); dTabDC.classList.add('active'); 
+        dViewAC.classList.add('hidden-view'); dViewDC.classList.remove('hidden-view'); 
+    });
+
+</script>
+
+</body>
+</html>

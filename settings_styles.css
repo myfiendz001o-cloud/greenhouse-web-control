@@ -1,0 +1,215 @@
+/* --- 🎨 1. สไตล์ CSS ธีมหลัก --- */
+:root {
+  --bg-primary: #111111;
+  --bg-secondary: #222222;
+  --text-primary: #e7e7e7;
+  --text-secondary: #888888;
+  --text-grey: #bbbbbb;
+  --accent-green: #00ff88; 
+  --accent-green-light: #bada55; 
+  --accent-red: #ff4444; 
+}
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+* {
+  box-sizing: border-box;
+}
+
+/* --- 2. Layout หลัก (Sidebar + Main) --- */
+.dashboard-container { display: flex; }
+.sidebar {
+  width: 250px;
+  background: var(--bg-secondary);
+  min-height: 100vh;
+  padding: 20px;
+  flex-shrink: 0;
+}
+.sidebar-logo { text-align: center; margin-bottom: 30px; }
+.sidebar-logo span {
+  font-size: 32px;
+  font-weight: bold;
+  color: var(--text-primary);
+  letter-spacing: 2px;
+  border: 3px solid var(--text-primary);
+  padding: 10px;
+  border-radius: 8px;
+}
+.nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.nav-item a {
+  display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 8px;
+  text-decoration: none; color: var(--text-secondary); font-weight: 600;
+  font-size: 16px; transition: all 0.3s;
+}
+.nav-item a:hover { background: #333; color: var(--text-primary); }
+.nav-item.active a { background: var(--accent-green-light); color: var(--bg-primary); } 
+.nav-item a i { font-size: 24px; }
+
+/* --- 4. Main Content (เนื้อหาหลัก) --- */
+.main-content { flex: 1; padding: 20px; }
+.main-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+.main-header h1 { font-size: 28px; color: var(--text-primary); margin: 0; }
+.datetime { text-align: right; font-size: 14px; color: var(--text-secondary); }
+
+
+/* --- 5. สไตล์ Grid/Card --- */
+.settings-grid-section { 
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+.card { 
+    background: var(--bg-secondary);
+    border-radius: 15px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    padding: 20px;
+    position: relative;
+    border: 1px solid rgba(0, 255, 136, 0.2);
+    transition: transform 0.15s ease;
+}
+.card:hover { transform: scale(1.01); } 
+
+.card h2 { 
+    color: var(--accent-green); 
+    font-size: 18px; 
+    margin: 0 0 10px 0;
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+}
+
+/* 🌟 จัดการข้อความใน Card ให้เหมือนกันหมด (pH, EC, Plant name) */
+.card p { 
+    font-size: 14px; 
+    color: var(--text-grey); 
+    margin: 5px 0; 
+}
+.card p span { 
+    color: var(--text-primary); 
+    font-weight: 600; 
+    margin-left: 5px; 
+}
+
+/* 🌟 กลุ่มปุ่มใน Card */
+.card-buttons { display: flex; gap: 8px; }
+.set-btn { 
+    border: none;
+    background: var(--accent-green);
+    color: var(--bg-primary); 
+    padding: 6px 12px;
+    border-radius: 15px; 
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+.set-btn:hover { background: #00ffab; }
+
+.cancel-btn { 
+    border: none;
+    background: var(--accent-red); 
+    color: var(--text-primary); 
+    padding: 6px 12px;
+    border-radius: 15px; 
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+.cancel-btn:hover { background: #ff6c6c; }
+
+/* 🌟 สำหรับ Card ที่มีปุ่มเดียว */
+.card[id*="temperature"] .set-btn,
+.card[id*="humidity"] .set-btn,
+.card[id*="schedule"] .set-btn { 
+    position: absolute; top: 15px; right: 15px; background: var(--accent-green);
+}
+.card[id*="temperature"] h2,
+.card[id*="humidity"] h2,
+.card[id*="schedule"] h2 { 
+    display: block; margin: 0 0 10px 0;
+}
+
+/* --- Control Mode --- */
+.control-mode-container { text-align: center; margin: 40px auto 20px auto; max-width: 600px; }
+.control-mode-container h2 { color: var(--accent-green); margin: 0 0 5px 0; font-size: 22px; }
+.mode-selection-group { display: flex; gap: 15px; margin-top: 15px; justify-content: center; }
+.mode-btn {
+    width: 120px; background: #2a2a2a; border: 1px solid #444; color: #888;
+    padding: 15px 5px; border-radius: 10px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.3s ease;
+}
+.mode-btn i { font-size: 28px; margin-bottom: 2px; }
+.mode-btn span { font-size: 12px; font-weight: bold; }
+.mode-btn.active {
+    background: rgba(0, 255, 136, 0.1); border-color: #00ff88; color: #00ff88;
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.3); transform: scale(1.05);
+}
+.mode-btn:hover { border-color: #666; background: #333; color: #fff; }
+
+/* --- Suggestions --- */
+.suggestions-dropdown {
+  position: relative; max-height: 150px; overflow-y: auto; border-radius: 5px; margin-top: 5px; z-index: 100; 
+}
+.suggestion-item { padding: 8px; background: #333; color: var(--text-primary); cursor: pointer; border-bottom: 1px solid #444; }
+.suggestion-item:last-child { border-bottom: none; }
+.suggestion-item:hover { background: var(--accent-green); color: var(--bg-primary); }
+
+/* --- Bottom Buttons --- */
+.d5-bottom-buttons { margin-top: 30px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+.d5-bottom-button {
+    padding: 12px 25px; font-size: 16px; font-weight: 600; border: none; border-radius: 25px;
+    cursor: pointer; transition: opacity 0.2s, background 0.2s; color: var(--bg-primary); display: flex; align-items: center; gap: 8px;
+}
+.d5-bottom-button.save { background: var(--accent-green-light); color: var(--bg-primary); }
+.d5-bottom-button.create { background: var(--accent-green); color: var(--bg-primary); }
+.d5-bottom-button.load { background: var(--accent-green); color: var(--bg-primary); }
+.d5-bottom-button.save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* --- Popup --- */
+.popup-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 10; }
+.popup {
+    display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--bg-secondary); border-radius: 20px; box-shadow: 0 0 15px rgba(0,255,136,0.3);
+    padding: 25px; width: 450px; z-index: 20;
+}
+.popup h3 { color: var(--accent-green); margin-bottom: 10px; text-align:center; }
+.popup label { display: block; margin-top: 8px; font-weight: 600; color: var(--text-primary); }
+.popup input {
+    width: 100%; padding: 7px; margin-top: 3px; border-radius: 8px; border: 1px solid #444;
+    background: var(--bg-primary); color: var(--text-primary);
+}
+.popup input[type="time"]::-webkit-calendar-picker-indicator,
+.popup input[type="date"]::-webkit-calendar-picker-indicator {
+    background-color: var(--text-grey); border-radius: 4px; cursor: pointer;
+}
+.popup .btn-group { text-align:center; margin-top: 15px; }
+.popup button {
+    background: var(--accent-green); color: var(--bg-primary); border: none; margin: 5px;
+    padding: 7px 15px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+}
+.popup button:hover { background: #00ffab; }
+
+.preset-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; max-height: 250px; overflow-y: auto; }
+.preset-item {
+    background: #1f1f1f; border: 1px solid rgba(0, 255, 136, 0.33); border-radius: 10px;
+    padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;
+}
+.preset-name { font-weight: 600; color: var(--accent-green); }
+.preset-buttons { display: flex; gap: 8px; }
+.preset-buttons button.delete { background: var(--accent-red); color: #fff; }
+.preset-buttons button.delete:hover { background: #ff6c6c; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .settings-grid-section { grid-template-columns: 1fr 1fr; } 
+}
+@media (max-width: 600px) {
+    .settings-grid-section { grid-template-columns: 1fr; }
+    .popup { width: 90%; }
+}

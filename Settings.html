@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+<link rel="stylesheet" href="settings_styles.css"> 
+
+<style>
+    /* CSS เสริมสำหรับ Popup (เก็บไว้ใน HTML เพื่อความสะดวกในการแก้ Logic) */
+    .popup-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.7); z-index: 998;
+        display: none;
+    }
+    .popup-overlay.active { display: block; }
+
+    .popup {
+        position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        background: #222; color: #fff; padding: 20px; border-radius: 10px;
+        width: 95%; max-width: 500px; z-index: 999;
+        box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        display: none; max-height: 90vh; overflow-y: auto;
+    }
+    .popup.active { display: block; }
+
+    .time-group {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 8px; background: rgba(255,255,255,0.05);
+        padding: 6px 10px; border-radius: 6px;
+    }
+    .time-group label { margin: 0; font-size: 13px; color: #ccc; flex: 1; }
+    .time-inputs { display: flex; align-items: center; gap: 5px; }
+    .time-inputs input[type="time"] {
+        background: #333; border: 1px solid #555; color: #fff;
+        padding: 4px; border-radius: 4px; width: 85px; font-size: 12px;
+    }
+    .section-header {
+        margin-top: 15px; margin-bottom: 5px; font-size: 14px; font-weight: bold;
+        color: #00ff88; border-bottom: 1px solid #444; padding-bottom: 4px;
+    }
+    
+    /* Dropdown เลือกผัก */
+    .suggestions-dropdown {
+        position: absolute; background: #2a2a2a; width: 100%; max-height: 180px;
+        overflow-y: auto; border-radius: 0 0 8px 8px; z-index: 1000;
+        border: 1px solid #444; display: none; left: 0; top: 100%;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .suggestion-item {
+        padding: 12px; cursor: pointer; border-bottom: 1px solid #333; font-size: 14px; text-align: left; color: #eee; transition: 0.2s;
+    }
+    .suggestion-item:hover { background: #00ff88; color: #000; font-weight: bold; }
+
+    /* ปุ่ม OK/Cancel ใน Popup */
+    .btn-group { text-align: center; margin-top: 20px; display: flex; justify-content: center; gap: 10px; }
+    .btn-group button { padding: 10px 25px; border-radius: 6px; border:none; cursor: pointer; font-weight: bold; font-size: 14px; }
+    .btn-group button.ok { background: #00ff88; color: #000; }
+    .btn-group button.cancel { background: #555; color: #fff; }
+
+    /* ปุ่ม Preset ใน Popup */
+    .preset-btn-group {
+        margin-top: 15px; padding-top: 15px; border-top: 1px solid #444;
+        display: flex; justify-content: space-between; gap: 10px;
+    }
+    .preset-btn-group button {
+        flex: 1; padding: 8px; background: transparent; border: 1px solid #555; 
+        color: #aaa; border-radius: 6px; cursor: pointer; font-size: 13px;
+        display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .preset-btn-group button:hover { border-color: #00ff88; color: #00ff88; }
+</style>
+
+</head>
+<body>
+
+<div class="dashboard-container">
+    
+<nav class="sidebar">
+    <div class="sidebar-logo"><span style="border:none; padding: 0;">GCSW</span></div>
+    <ul class="nav-list">
+        <li class="nav-item"><a href="Dashboard.html"><i class='bx bxs-dashboard'></i><span>Dashboard</span></a></li>
+        <li class="nav-item"><a href="Analytics.html"><i class='bx bxs-bar-chart-alt-2'></i><span>Analytics</span></a></li>
+        <li class="nav-item"><a href="Manually.html"><i class='bx bx-slider-alt'></i><span>Manually</span></a></li>
+        <li class="nav-item active"><a href="Settings.html"><i class='bx bxs-cog'></i><span>Settings</span></a></li>
+    </ul>
+</nav>
+
+<main class="main-content">
+    
+    <header class="main-header">
+        <h1>Settings</h1> 
+        <div class="datetime">
+            <span id="current-date">Date: ...</span><br>
+            <span id="current-time">Time: ...</span>
+        </div>
+    </header>
+
+    <section class="settings-grid-section">
+        
+        <div class="card" id="pot1">
+            <h2>Plant pot 1
+                <div class="card-buttons">
+                    <button class="set-btn" onclick="openPopup('pot1')">ตั้งค่า</button>
+                    <button class="cancel-btn" onclick="cancelPotCultivation('pot1')" style="display:none;">ยกเลิกการปลูก</button>
+                </div>
+            </h2>
+            <p>Plant name: <span class="plant-name">-</span></p>
+            <p>Start Date: <span class="start-date">-</span></p>
+            <p>Set harvest: <span class="harvest">0</span> days</p>
+            
+            <p>Target pH: <span class="target-ph1">-</span> - <span class="target-ph2">-</span></p>
+            <p>Target EC: <span class="target-ec1">-</span> - <span class="target-ec2">-</span></p>
+            <p>Light (hr): <span class="target-light">-</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:15px; border-top:1px solid #333; padding-top:5px;">PH Measure Time:</p>
+            <p>Range 1: <span class="ph-t1-s">00:00</span> - <span class="ph-t1-e">00:00</span></p>
+            <p>Range 2: <span class="ph-t2-s">00:00</span> - <span class="ph-t2-e">00:00</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">EC Measure Time:</p>
+            <p>Range 1: <span class="ec-t1-s">00:00</span> - <span class="ec-t1-e">00:00</span></p>
+            <p>Range 2: <span class="ec-t2-s">00:00</span> - <span class="ec-t2-e">00:00</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">Device Time:</p>
+            <p>Range 1: <span class="dev-t1-s">00:00</span> - <span class="dev-t1-e">00:00</span></p>
+            <p>Range 2: <span class="dev-t2-s">00:00</span> - <span class="dev-t2-e">00:00</span></p>
+        </div>
+        
+        <div class="card" id="pot2">
+            <h2>Plant pot 2
+                <div class="card-buttons">
+                    <button class="set-btn" onclick="openPopup('pot2')">ตั้งค่า</button>
+                    <button class="cancel-btn" onclick="cancelPotCultivation('pot2')" style="display:none;">ยกเลิกการปลูก</button>
+                </div>
+            </h2>
+            <p>Plant name: <span class="plant-name">-</span></p>
+            <p>Start Date: <span class="start-date">-</span></p>
+            <p>Set harvest: <span class="harvest">0</span> days</p>
+            
+            <p>Target pH: <span class="target-ph1">-</span> - <span class="target-ph2">-</span></p>
+            <p>Target EC: <span class="target-ec1">-</span> - <span class="target-ec2">-</span></p>
+            <p>Light (hr): <span class="target-light">-</span></p>
+            
+            <p style="font-size:12px; color:#aaa; margin-top:15px; border-top:1px solid #333; padding-top:5px;">PH Measure Time:</p>
+            <p>Range 1: <span class="ph-t1-s">00:00</span> - <span class="ph-t1-e">00:00</span></p>
+            <p>Range 2: <span class="ph-t2-s">00:00</span> - <span class="ph-t2-e">00:00</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">EC Measure Time:</p>
+            <p>Range 1: <span class="ec-t1-s">00:00</span> - <span class="ec-t1-e">00:00</span></p>
+            <p>Range 2: <span class="ec-t2-s">00:00</span> - <span class="ec-t2-e">00:00</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">Device Time:</p>
+            <p>Range 1: <span class="dev-t1-s">00:00</span> - <span class="dev-t1-e">00:00</span></p>
+            <p>Range 2: <span class="dev-t2-s">00:00</span> - <span class="dev-t2-e">00:00</span></p>
+        </div>
+
+        <div class="card" id="pot3">
+            <h2>Plant pot 3
+                <div class="card-buttons">
+                    <button class="set-btn" onclick="openPopup('pot3')">ตั้งค่า</button>
+                    <button class="cancel-btn" onclick="cancelPotCultivation('pot3')" style="display:none;">ยกเลิกการปลูก</button>
+                </div>
+            </h2>
+            <p>Plant name: <span class="plant-name">-</span></p>
+            <p>Start Date: <span class="start-date">-</span></p>
+            <p>Set harvest: <span class="harvest">0</span> days</p>
+            
+            <p>Target pH: <span class="target-ph1">-</span> - <span class="target-ph2">-</span></p>
+            <p>Target EC: <span class="target-ec1">-</span> - <span class="target-ec2">-</span></p>
+            <p>Light (hr): <span class="target-light">-</span></p>
+            
+            <p style="font-size:12px; color:#aaa; margin-top:15px; border-top:1px solid #333; padding-top:5px;">PH Measure Time:</p>
+            <p>Range 1: <span class="ph-t1-s">00:00</span> - <span class="ph-t1-e">00:00</span></p>
+            <p>Range 2: <span class="ph-t2-s">00:00</span> - <span class="ph-t2-e">00:00</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">EC Measure Time:</p>
+            <p>Range 1: <span class="ec-t1-s">00:00</span> - <span class="ec-t1-e">00:00</span></p>
+            <p>Range 2: <span class="ec-t2-s">00:00</span> - <span class="ec-t2-e">00:00</span></p>
+
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">Device Time:</p>
+            <p>Range 1: <span class="dev-t1-s">00:00</span> - <span class="dev-t1-e">00:00</span></p>
+            <p>Range 2: <span class="dev-t2-s">00:00</span> - <span class="dev-t2-e">00:00</span></p>
+        </div>
+
+        <div class="card" id="temperature">
+            <h2>House temperature <button class="set-btn" onclick="openPopup('temperature')">ตั้งค่า</button></h2>
+            <p>Temperature: <span class="t1">0</span> - <span class="t2">0</span> °C</p>
+        </div>
+
+        <div class="card" id="humidity">
+            <h2>House humidity <button class="set-btn" onclick="openPopup('humidity')">ตั้งค่า</button></h2>
+            <p>Humidity: <span class="h1">0</span> - <span class="h2">0</span> %RH</p>
+        </div>
+        
+        <div class="card" id="schedule">
+            <h2>Device Schedule (Global) <button class="set-btn" onclick="openPopup('schedule')">ตั้งค่า</button></h2>
+            <p>เวลาเปิดช่วงที่ 1: <span class="on-time1">08:00</span> - <span class="off-time1">18:00</span></p>
+            <p>เวลาเปิดช่วงที่ 2: <span class="on-time2">00:00</span> - <span class="off-time2">00:00</span></p>
+        </div>
+
+    </section>
+
+    <div class="control-mode-container" id="control-mode">
+        <h2>Control Mode</h2>
+        <p style="font-size:13px; margin-bottom:15px; color:#aaa;">โหมดการทำงาน</p>
+        
+        <div class="mode-selection-group">
+            <button class="mode-btn" onclick="selectMode('temp')" id="btn-mode-temp">
+                <i class='bx bxs-thermometer'></i>
+                <span>Temp Only</span>
+            </button>
+            
+            <button class="mode-btn" onclick="selectMode('humid')" id="btn-mode-humid">
+                <i class='bx bxs-droplet'></i>
+                <span>Humid Only</span>
+            </button>
+            
+            <button class="mode-btn" onclick="selectMode('both')" id="btn-mode-both">
+                <i class='bx bxs-layer'></i>
+                <span>Temp & Humid</span>
+            </button>
+        </div>
+        
+        <p style="font-size:12px; color:#aaa; margin-top:15px;">
+            Selected: <span id="mode-status-text" style="color:var(--accent-green); font-weight:bold;">-</span>
+        </p>
+    </div>
+    
+    <div class="d5-bottom-buttons">
+        <button class="d5-bottom-button save" id="saveBtn" onclick="saveAll()" disabled>
+            <i class='bx bxs-save'></i> 🌱 Start Planting
+        </button>
+        <button class="d5-bottom-button create" onclick="createGlobalPreset()">
+            <i class='bx bxs-edit'></i> Create Preset
+        </button>
+        <button class="d5-bottom-button load" onclick="loadGlobalPreset()">
+            <i class='bx bxs-folder-open'></i> Load Preset
+        </button>
+    </div>
+
+</main> 
+</div> 
+
+<div class="popup-overlay" id="overlay" onclick="closePopup()"></div>
+<div class="popup" id="popup"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+<script>
+// 1. Firebase Config
+const firebaseConfig = {
+    apiKey: "AIzaSyC2R6F43-hKdOKMBg4Cs3Z5YSztwFrE2bM",
+    authDomain: "test-434fc.firebaseapp.com",
+    databaseURL: "https://test-434fc-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "test-434fc",
+    storageBucket: "test-434fc.firebasestorage.app",
+    messagingSenderId: "848902296999",
+    appId: "1:848902296999:web:69358d5d6bb7c3df509282"
+};
+
+let app, database;
+try {
+    app = firebase.initializeApp(firebaseConfig);
+    database = app.database();
+} catch (e) { console.error("Firebase Error:", e); }
+
+// 2. Data & Variables
+let currentID = "";
+let changed = false;
+let globalPresets = JSON.parse(localStorage.getItem("globalPresets") || "[]");
+let userPresets = JSON.parse(localStorage.getItem("userPresets") || "[]"); 
+
+// ✅ ตัวแปรเก็บโหมดปัจจุบัน
+let currentControlMode = "both"; 
+
+// 🌿 3. ข้อมูลผักและค่าแนะนำ
+const plantPresets = [
+    { name: "กรีนโอ๊ค", harvest: 45, ph1: 6.0, ph2: 6.5, ec1: 1.2, ec2: 1.6, light: 14 },
+    { name: "เรดโอ๊ค", harvest: 45, ph1: 6.0, ph2: 6.5, ec1: 1.2, ec2: 1.6, light: 14 },
+    { name: "บัตเตอร์เฮด", harvest: 50, ph1: 5.8, ph2: 6.2, ec1: 1.0, ec2: 1.2, light: 12 },
+    { name: "คอส", harvest: 45, ph1: 6.0, ph2: 6.5, ec1: 1.4, ec2: 1.8, light: 14 },
+    { name: "ฟิลเลย์ไอซ์เบิร์ก", harvest: 50, ph1: 5.5, ph2: 6.0, ec1: 1.2, ec2: 1.6, light: 14 },
+    { name: "เคล", harvest: 60, ph1: 5.5, ph2: 6.0, ec1: 1.8, ec2: 2.5, light: 16 },
+    { name: "ผักโขม", harvest: 40, ph1: 6.0, ph2: 6.5, ec1: 1.4, ec2: 1.8, light: 12 },
+    { name: "ผักชี", harvest: 45, ph1: 6.0, ph2: 6.5, ec1: 1.4, ec2: 1.8, light: 12 },
+    { name: "ต้นหอม", harvest: 60, ph1: 6.0, ph2: 6.5, ec1: 1.5, ec2: 2.0, light: 12 },
+    { name: "ผักบุ้ง", harvest: 25, ph1: 5.5, ph2: 6.0, ec1: 0.8, ec2: 1.2, light: 12 }
+];
+
+// ✅ ฟังก์ชันเลือกโหมด
+function selectMode(mode) {
+    currentControlMode = mode;
+    
+    // อัปเดต CSS ปุ่ม
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+    
+    let statusText = "";
+    if(mode === 'temp') {
+        document.getElementById('btn-mode-temp').classList.add('active');
+        statusText = "Temperature Only Mode";
+    } else if(mode === 'humid') {
+        document.getElementById('btn-mode-humid').classList.add('active');
+        statusText = "Humidity Only Mode";
+    } else {
+        document.getElementById('btn-mode-both').classList.add('active');
+        statusText = "Temp & Humid (Both)";
+    }
+    
+    document.getElementById('mode-status-text').innerText = statusText;
+
+    // เปิดปุ่ม Save เพื่อให้กดบันทึกได้
+    changed = true;
+    document.getElementById("saveBtn").disabled = false;
+}
+
+// 4. Popup Logic
+function openPopup(id) {
+    currentID = id;
+    const overlay = document.getElementById("overlay");
+    const popup = document.getElementById("popup");
+    const card = document.getElementById(id);
+    
+    const getVal = (cls) => { const el = card.querySelector(cls); return el ? el.innerText.trim() : ""; };
+    const getT = (cls) => { const v = getVal(cls); return (v && v!=='-') ? v : "00:00"; };
+
+    let html = "";
+
+    if (id.includes("pot")) {
+        const currentName = getVal('.plant-name') !== '-' ? getVal('.plant-name') : '';
+        
+        html = `
+            <h3>ตั้งค่า ${id.toUpperCase()}</h3>
+            
+            <label>Plant Name:</label>
+            <div style="position:relative;">
+                <input type="text" id="name" value="${currentName}" autocomplete="off" placeholder="เลือกหรือพิมพ์ชื่อผัก..."
+                       oninput="filterSuggestions(this.value)" onfocus="filterSuggestions(this.value)" onclick="filterSuggestions(this.value)" style="width:100%; padding:8px; box-sizing:border-box;">
+                <div id="suggestions" class="suggestions-dropdown"></div>
+            </div>
+            
+            <label style="margin-top:10px; display:block;">Harvest (Days):</label>
+            <input type="number" id="harvest" value="${getVal('.harvest')}" style="width:100%; padding:8px;">
+
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <div style="flex:1;">
+                    <label>Target pH (Min-Max)</label>
+                    <div style="display:flex; gap:5px;">
+                        <input type="number" step="0.1" id="target_ph1" value="${getVal('.target-ph1')}" style="width:50%; padding:5px;">
+                        <input type="number" step="0.1" id="target_ph2" value="${getVal('.target-ph2')}" style="width:50%; padding:5px;">
+                    </div>
+                </div>
+                <div style="flex:1;">
+                    <label>Target EC (Min-Max)</label>
+                    <div style="display:flex; gap:5px;">
+                        <input type="number" step="0.1" id="target_ec1" value="${getVal('.target-ec1')}" style="width:50%; padding:5px;">
+                        <input type="number" step="0.1" id="target_ec2" value="${getVal('.target-ec2')}" style="width:50%; padding:5px;">
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:8px;">
+                <label>Light (hr)</label>
+                <input type="number" id="target_light" value="${getVal('.target-light')}" style="width:100%; padding:5px;">
+            </div>
+
+            <div class="section-header">PH Measure Time</div>
+            <div class="time-group"><label>Range 1</label><div class="time-inputs"><input type="time" id="ph_t1_s" value="${getT('.ph-t1-s')}"> - <input type="time" id="ph_t1_e" value="${getT('.ph-t1-e')}"></div></div>
+            <div class="time-group"><label>Range 2</label><div class="time-inputs"><input type="time" id="ph_t2_s" value="${getT('.ph-t2-s')}"> - <input type="time" id="ph_t2_e" value="${getT('.ph-t2-e')}"></div></div>
+
+            <div class="section-header">EC Measure Time</div>
+            <div class="time-group"><label>Range 1</label><div class="time-inputs"><input type="time" id="ec_t1_s" value="${getT('.ec-t1-s')}"> - <input type="time" id="ec_t1_e" value="${getT('.ec-t1-e')}"></div></div>
+            <div class="time-group"><label>Range 2</label><div class="time-inputs"><input type="time" id="ec_t2_s" value="${getT('.ec-t2-s')}"> - <input type="time" id="ec_t2_e" value="${getT('.ec-t2-e')}"></div></div>
+
+            <div class="section-header">Device Operation Time</div>
+            <div class="time-group"><label>Range 1</label><div class="time-inputs"><input type="time" id="dev_t1_s" value="${getT('.dev-t1-s')}"> - <input type="time" id="dev_t1_e" value="${getT('.dev-t1-e')}"></div></div>
+            <div class="time-group"><label>Range 2</label><div class="time-inputs"><input type="time" id="dev_t2_s" value="${getT('.dev-t2-s')}"> - <input type="time" id="dev_t2_e" value="${getT('.dev-t2-e')}"></div></div>
+
+            <div class="preset-btn-group">
+                <button onclick="createUserPreset()"><i class='bx bxs-save'></i> Create Preset</button>
+                <button onclick="showUserPresets()"><i class='bx bxs-folder-open'></i> Load Preset</button>
+            </div>
+        `;
+    } 
+    else if (id === "temperature") {
+        html = `<h3>Temperature</h3><label>Min</label><input type="number" id="t1" value="${getVal('.t1')}"><label>Max</label><input type="number" id="t2" value="${getVal('.t2')}">`;
+    } 
+    else if (id === "humidity") {
+        html = `<h3>Humidity</h3><label>Min</label><input type="number" id="h1" value="${getVal('.h1')}"><label>Max</label><input type="number" id="h2" value="${getVal('.h2')}">`;
+    }
+    else if (id === "schedule") {
+        html = `<h3>Global Schedule</h3>
+                <div class="time-group"><label>ช่วง 1</label><div class="time-inputs"><input type="time" id="on1" value="${getT('.on-time1')}"> - <input type="time" id="off1" value="${getT('.off-time1')}"></div></div>
+                <div class="time-group"><label>ช่วง 2</label><div class="time-inputs"><input type="time" id="on2" value="${getT('.on-time2')}"> - <input type="time" id="off2" value="${getT('.off-time2')}"></div></div>`;
+    }
+
+    html += `<div class="btn-group"><button class="ok" onclick="applyData()">OK</button><button class="cancel" onclick="closePopup()">Cancel</button></div>`;
+    
+    popup.innerHTML = html;
+    overlay.classList.add("active");
+    popup.classList.add("active");
+}
+
+function closePopup() {
+    document.getElementById("overlay").classList.remove("active");
+    document.getElementById("popup").classList.remove("active");
+}
+
+// 5. Suggestion Logic
+function filterSuggestions(query) {
+    const dropdown = document.getElementById("suggestions");
+    dropdown.innerHTML = "";
+    
+    let matches = [];
+    if (!query) { matches = plantPresets; } 
+    else { matches = plantPresets.filter(p => p.name.toLowerCase().includes(query.toLowerCase())); }
+    
+    if (matches.length > 0) {
+        matches.forEach(plant => {
+            const div = document.createElement("div");
+            div.className = "suggestion-item";
+            div.innerText = plant.name;
+            div.onclick = () => selectPlant(plant);
+            dropdown.appendChild(div);
+        });
+        dropdown.style.display = "block";
+    } else {
+        dropdown.style.display = "none";
+    }
+}
+
+function selectPlant(plant) {
+    document.getElementById("name").value = plant.name;
+    document.getElementById("harvest").value = plant.harvest;
+    if(document.getElementById("target_ph1")) document.getElementById("target_ph1").value = plant.ph1;
+    if(document.getElementById("target_ph2")) document.getElementById("target_ph2").value = plant.ph2;
+    if(document.getElementById("target_ec1")) document.getElementById("target_ec1").value = plant.ec1;
+    if(document.getElementById("target_ec2")) document.getElementById("target_ec2").value = plant.ec2;
+    if(document.getElementById("target_light")) document.getElementById("target_light").value = plant.light;
+    document.getElementById("suggestions").style.display = "none";
+}
+
+document.addEventListener('click', function(e) {
+    if (e.target.id !== 'name' && e.target.className !== 'suggestion-item') {
+        const dropdown = document.getElementById("suggestions");
+        if(dropdown) dropdown.style.display = "none";
+    }
+});
+
+// 6. 🔴 Internal Preset Logic (ใน Popup)
+function createUserPreset() {
+    const name = prompt("ตั้งชื่อ Preset สำหรับกระถางนี้:");
+    if (!name) return;
+
+    const getInp = (i) => document.getElementById(i).value;
+    const newPreset = {
+        name: name,
+        plantName: getInp('name'),
+        harvest: getInp('harvest'),
+        ph1: getInp('target_ph1'), ph2: getInp('target_ph2'),
+        ec1: getInp('target_ec1'), ec2: getInp('target_ec2'),
+        light: getInp('target_light'),
+        ph_t1_s: getInp('ph_t1_s'), ph_t1_e: getInp('ph_t1_e'),
+        ph_t2_s: getInp('ph_t2_s'), ph_t2_e: getInp('ph_t2_e'),
+        ec_t1_s: getInp('ec_t1_s'), ec_t1_e: getInp('ec_t1_e'),
+        ec_t2_s: getInp('ec_t2_s'), ec_t2_e: getInp('ec_t2_e'),
+        dev_t1_s: getInp('dev_t1_s'), dev_t1_e: getInp('dev_t1_e'),
+        dev_t2_s: getInp('dev_t2_s'), dev_t2_e: getInp('dev_t2_e')
+    };
+
+    userPresets.push(newPreset);
+    localStorage.setItem("userPresets", JSON.stringify(userPresets));
+    alert("บันทึก Preset เรียบร้อย!");
+}
+
+function showUserPresets() {
+    if(userPresets.length === 0) { alert("ไม่มี Preset ที่บันทึกไว้"); return; }
+    
+    const popup = document.getElementById("popup");
+    const originalContent = popup.innerHTML;
+
+    let listHtml = `<h3>เลือก Preset</h3><div style="max-height:300px; overflow-y:auto;">`;
+    userPresets.forEach((p, idx) => {
+        listHtml += `
+            <div style="padding:10px; border-bottom:1px solid #444; cursor:pointer; display:flex; justify-content:space-between;" onclick="loadUserPreset(${idx})">
+                <span>${p.name} (${p.plantName})</span>
+                <span style="color:#ff4444;" onclick="deleteUserPreset(event, ${idx})">ลบ</span>
+            </div>
+        `;
+    });
+    listHtml += `</div><button style="margin-top:10px; width:100%; padding:10px;" onclick="location.reload()">ย้อนกลับ (รีเฟรช)</button>`;
+    
+    popup.innerHTML = listHtml;
+}
+
+function loadUserPreset(index) {
+    const p = userPresets[index];
+    openPopup(currentID); 
+    
+    setTimeout(() => {
+        document.getElementById('name').value = p.plantName;
+        document.getElementById('harvest').value = p.harvest;
+        document.getElementById('target_ph1').value = p.ph1; document.getElementById('target_ph2').value = p.ph2;
+        document.getElementById('target_ec1').value = p.ec1; document.getElementById('target_ec2').value = p.ec2;
+        document.getElementById('target_light').value = p.light;
+        
+        document.getElementById('ph_t1_s').value = p.ph_t1_s; document.getElementById('ph_t1_e').value = p.ph_t1_e;
+        document.getElementById('ph_t2_s').value = p.ph_t2_s; document.getElementById('ph_t2_e').value = p.ph_t2_e;
+        
+        document.getElementById('ec_t1_s').value = p.ec_t1_s; document.getElementById('ec_t1_e').value = p.ec_t1_e;
+        document.getElementById('ec_t2_s').value = p.ec_t2_s; document.getElementById('ec_t2_e').value = p.ec_t2_e;
+        
+        document.getElementById('dev_t1_s').value = p.dev_t1_s; document.getElementById('dev_t1_e').value = p.dev_t1_e;
+        document.getElementById('dev_t2_s').value = p.dev_t2_s; document.getElementById('dev_t2_e').value = p.dev_t2_e;
+    }, 100);
+}
+
+function deleteUserPreset(e, index) {
+    e.stopPropagation();
+    if(!confirm("ลบ Preset นี้?")) return;
+    userPresets.splice(index, 1);
+    localStorage.setItem("userPresets", JSON.stringify(userPresets));
+    showUserPresets();
+}
+
+// 7. Apply & Save Global
+function applyData() {
+    const id = currentID;
+    const c = document.getElementById(id);
+    const getInp = (i) => document.getElementById(i).value;
+    const setTxt = (cls, val) => { if(c.querySelector(cls)) c.querySelector(cls).innerText = val; };
+
+    if (id.includes("pot")) {
+        const name = getInp("name");
+        if(!name) { alert("กรุณาใส่ชื่อ"); return; }
+        
+        setTxt('.plant-name', name);
+        setTxt('.harvest', getInp("harvest"));
+        setTxt('.target-ph1', getInp('target_ph1')); setTxt('.target-ph2', getInp('target_ph2'));
+        setTxt('.target-ec1', getInp('target_ec1')); setTxt('.target-ec2', getInp('target_ec2'));
+        setTxt('.target-light', getInp('target_light'));
+        
+        if(c.querySelector('.start-date').innerText === '-' || c.querySelector('.start-date').innerText === '') {
+            const d = new Date();
+            setTxt('.start-date', `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+        }
+
+        setTxt('.ph-t1-s', getInp('ph_t1_s')); setTxt('.ph-t1-e', getInp('ph_t1_e'));
+        setTxt('.ph-t2-s', getInp('ph_t2_s')); setTxt('.ph-t2-e', getInp('ph_t2_e'));
+        setTxt('.ec-t1-s', getInp('ec_t1_s')); setTxt('.ec-t1-e', getInp('ec_t1_e'));
+        setTxt('.ec-t2-s', getInp('ec_t2_s')); setTxt('.ec-t2-e', getInp('ec_t2_e'));
+        setTxt('.dev-t1-s', getInp('dev_t1_s')); setTxt('.dev-t1-e', getInp('dev_t1_e'));
+        setTxt('.dev-t2-s', getInp('dev_t2_s')); setTxt('.dev-t2-e', getInp('dev_t2_e'));
+
+        c.querySelector('.cancel-btn').style.display = 'inline-block';
+    } 
+    else if (id === "temperature") { setTxt('.t1', getInp('t1')); setTxt('.t2', getInp('t2')); }
+    else if (id === "humidity") { setTxt('.h1', getInp('h1')); setTxt('.h2', getInp('h2')); }
+    else if (id === "schedule") {
+        setTxt('.on-time1', getInp('on1')); setTxt('.off-time1', getInp('off1'));
+        setTxt('.on-time2', getInp('on2')); setTxt('.off-time2', getInp('off2'));
+    }
+
+    changed = true;
+    document.getElementById("saveBtn").disabled = false;
+    closePopup();
+}
+
+function cancelPotCultivation(id) {
+    if(!confirm("ยกเลิกการปลูก?")) return;
+    const c = document.getElementById(id);
+    const spans = c.querySelectorAll('span');
+    spans.forEach(s => {
+        if(s.className.includes('time')) s.innerText = '00:00';
+        else if(s.className === 'harvest') s.innerText = '0';
+        else s.innerText = '-';
+    });
+    c.querySelector('.cancel-btn').style.display = 'none';
+    changed = true;
+    document.getElementById("saveBtn").disabled = false;
+}
+
+function saveAll() {
+    if(!database) { alert("Firebase Error"); return; }
+    
+    const data = {
+        pots: [],
+        controlMode: currentControlMode, // ✅ บันทึกค่าโหมด
+        temperature: { t1: document.querySelector('#temperature .t1').innerText, t2: document.querySelector('#temperature .t2').innerText },
+        humidity: { h1: document.querySelector('#humidity .h1').innerText, h2: document.querySelector('#humidity .h2').innerText },
+        schedule: {
+            onTime1: document.querySelector('#schedule .on-time1').innerText, offTime1: document.querySelector('#schedule .off-time1').innerText,
+            onTime2: document.querySelector('#schedule .on-time2').innerText, offTime2: document.querySelector('#schedule .off-time2').innerText
+        }
+    };
+
+    for(let i=1; i<=3; i++) {
+        const c = document.getElementById(`pot${i}`);
+        data.pots.push({
+            name: c.querySelector('.plant-name').innerText,
+            date: c.querySelector('.start-date').innerText,
+            harvest: c.querySelector('.harvest').innerText,
+            ph1: c.querySelector('.target-ph1').innerText, ph2: c.querySelector('.target-ph2').innerText,
+            ec1: c.querySelector('.target-ec1').innerText, ec2: c.querySelector('.target-ec2').innerText,
+            light: c.querySelector('.target-light').innerText,
+            
+            ph_t1_s: c.querySelector('.ph-t1-s').innerText, ph_t1_e: c.querySelector('.ph-t1-e').innerText,
+            ph_t2_s: c.querySelector('.ph-t2-s').innerText, ph_t2_e: c.querySelector('.ph-t2-e').innerText,
+            ec_t1_s: c.querySelector('.ec-t1-s').innerText, ec_t1_e: c.querySelector('.ec-t1-e').innerText,
+            ec_t2_s: c.querySelector('.ec-t2-s').innerText, ec_t2_e: c.querySelector('.ec-t2-e').innerText,
+            dev_t1_s: c.querySelector('.dev-t1-s').innerText, dev_t1_e: c.querySelector('.dev-t1-e').innerText,
+            dev_t2_s: c.querySelector('.dev-t2-s').innerText, dev_t2_e: c.querySelector('.dev-t2-e').innerText
+        });
+    }
+
+    database.ref('SmartFarm/Settings/Config').set(data)
+        .then(() => { alert("Saved!"); document.getElementById("saveBtn").disabled = true; changed = false; })
+        .catch(e => alert("Error: " + e.message));
+}
+
+// 8. Global Preset Logic (ด้านล่าง)
+function createGlobalPreset() {
+    const name = prompt("ตั้งชื่อ Global Preset:");
+    if (!name) return;
+    
+    const currentConfig = {
+        name: name,
+        pots: [],
+        temperature: { t1: document.querySelector('#temperature .t1').innerText, t2: document.querySelector('#temperature .t2').innerText },
+        humidity: { h1: document.querySelector('#humidity .h1').innerText, h2: document.querySelector('#humidity .h2').innerText },
+        schedule: {
+            onTime1: document.querySelector('#schedule .on-time1').innerText, offTime1: document.querySelector('#schedule .off-time1').innerText,
+            onTime2: document.querySelector('#schedule .on-time2').innerText, offTime2: document.querySelector('#schedule .off-time2').innerText
+        }
+    };
+    
+    for(let i=1; i<=3; i++) {
+        const c = document.getElementById(`pot${i}`);
+        currentConfig.pots.push({
+            name: c.querySelector('.plant-name').innerText, harvest: c.querySelector('.harvest').innerText,
+            ph1: c.querySelector('.target-ph1').innerText, ph2: c.querySelector('.target-ph2').innerText,
+            ec1: c.querySelector('.target-ec1').innerText, ec2: c.querySelector('.target-ec2').innerText,
+            light: c.querySelector('.target-light').innerText,
+            ph_t1_s: c.querySelector('.ph-t1-s').innerText, ph_t1_e: c.querySelector('.ph-t1-e').innerText,
+            ph_t2_s: c.querySelector('.ph-t2-s').innerText, ph_t2_e: c.querySelector('.ph-t2-e').innerText,
+            ec_t1_s: c.querySelector('.ec-t1-s').innerText, ec_t1_e: c.querySelector('.ec-t1-e').innerText,
+            ec_t2_s: c.querySelector('.ec-t2-s').innerText, ec_t2_e: c.querySelector('.ec-t2-e').innerText,
+            dev_t1_s: c.querySelector('.dev-t1-s').innerText, dev_t1_e: c.querySelector('.dev-t1-e').innerText,
+            dev_t2_s: c.querySelector('.dev-t2-s').innerText, dev_t2_e: c.querySelector('.dev-t2-e').innerText
+        });
+    }
+
+    globalPresets.push(currentConfig);
+    localStorage.setItem("globalPresets", JSON.stringify(globalPresets));
+    alert(`บันทึก Global Preset "${name}" แล้ว`);
+}
+
+function loadGlobalPreset() {
+    if (globalPresets.length === 0) { alert("ไม่มี Global Preset"); return; }
+    
+    const popup = document.getElementById("popup");
+    const overlay = document.getElementById("overlay");
+    
+    let html = `<h3>เลือก Global Preset</h3><div class="preset-list">`;
+    globalPresets.forEach((preset, index) => {
+        html += `
+            <div class="preset-item" onclick="applyGlobalPreset(${index})">
+                <span>${preset.name}</span>
+                <button class="preset-delete-btn" onclick="deleteGlobalPreset(event, ${index})">ลบ</button>
+            </div>
+        `;
+    });
+    html += `</div><div class="btn-group"><button class="cancel" onclick="closePopup()">ปิด</button></div>`;
+    
+    popup.innerHTML = html;
+    overlay.classList.add("active");
+    popup.classList.add("active");
+}
+
+function applyGlobalPreset(index) {
+    const preset = globalPresets[index];
+    if(!preset) return;
+    
+    preset.pots.forEach((p, idx) => {
+        const c = document.getElementById(`pot${idx+1}`);
+        c.querySelector('.plant-name').innerText = p.name || '-';
+        c.querySelector('.harvest').innerText = p.harvest || '0';
+        c.querySelector('.target-ph1').innerText = p.ph1 || '-';
+        c.querySelector('.target-ph2').innerText = p.ph2 || '-';
+        c.querySelector('.target-ec1').innerText = p.ec1 || '-';
+        c.querySelector('.target-ec2').innerText = p.ec2 || '-';
+        c.querySelector('.target-light').innerText = p.light || '-';
+        
+        if (p.name && p.name !== '-') {
+            const d = new Date();
+            c.querySelector('.start-date').innerText = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            c.querySelector('.cancel-btn').style.display = 'inline-block';
+        } else {
+            c.querySelector('.start-date').innerText = '-';
+            c.querySelector('.cancel-btn').style.display = 'none';
+        }
+
+        const setT = (cls, v) => c.querySelector(cls).innerText = v || '00:00';
+        setT('.ph-t1-s', p.ph_t1_s); setT('.ph-t1-e', p.ph_t1_e); setT('.ph-t2-s', p.ph_t2_s); setT('.ph-t2-e', p.ph_t2_e);
+        setT('.ec-t1-s', p.ec_t1_s); setT('.ec-t1-e', p.ec_t1_e); setT('.ec-t2-s', p.ec_t2_s); setT('.ec-t2-e', p.ec_t2_e);
+        setT('.dev-t1-s', p.dev_t1_s); setT('.dev-t1-e', p.dev_t1_e); setT('.dev-t2-s', p.dev_t2_s); setT('.dev-t2-e', p.dev_t2_e);
+    });
+
+    document.querySelector('#temperature .t1').innerText = preset.temperature.t1;
+    document.querySelector('#temperature .t2').innerText = preset.temperature.t2;
+    document.querySelector('#humidity .h1').innerText = preset.humidity.h1;
+    document.querySelector('#humidity .h2').innerText = preset.humidity.h2;
+    document.querySelector('#schedule .on-time1').innerText = preset.schedule.onTime1;
+    document.querySelector('#schedule .off-time1').innerText = preset.schedule.offTime1;
+    document.querySelector('#schedule .on-time2').innerText = preset.schedule.onTime2;
+    document.querySelector('#schedule .off-time2').innerText = preset.schedule.offTime2;
+
+    changed = true;
+    document.getElementById("saveBtn").disabled = false;
+    closePopup();
+    alert(`โหลด Preset "${preset.name}" เรียบร้อย (อย่าลืมกด Save)`);
+}
+
+function deleteGlobalPreset(event, index) {
+    event.stopPropagation();
+    if(!confirm("ต้องการลบ Preset นี้?")) return;
+    globalPresets.splice(index, 1);
+    localStorage.setItem("globalPresets", JSON.stringify(globalPresets));
+    loadGlobalPreset();
+}
+
+// 8. Load Data
+document.addEventListener("DOMContentLoaded", () => {
+    setInterval(() => {
+        const d = new Date();
+        document.getElementById('current-date').innerText = `Date: ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+        document.getElementById('current-time').innerText = `Time: ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }, 1000);
+
+    if(database) {
+        database.ref('SmartFarm/Settings/Config').once('value', snap => {
+            const data = snap.val();
+            if(!data) return;
+
+            // ✅ โหลดค่า Mode ที่บันทึกไว้
+            if(data.controlMode) {
+                selectMode(data.controlMode);
+                // รีเซ็ตปุ่ม save เพราะเราแค่โหลดค่ามา
+                document.getElementById("saveBtn").disabled = true; 
+                changed = false;
+            } else {
+                selectMode('both'); // ค่า Default
+                document.getElementById("saveBtn").disabled = true;
+                changed = false;
+            }
+
+            if(data.pots) {
+                data.pots.forEach((p, idx) => {
+                    const c = document.getElementById(`pot${idx+1}`);
+                    if(c) {
+                        c.querySelector('.plant-name').innerText = p.name || '-';
+                        c.querySelector('.start-date').innerText = p.date || '-';
+                        c.querySelector('.harvest').innerText = p.harvest || '0';
+                        
+                        const setV = (cls, v) => c.querySelector(cls).innerText = v || '-';
+                        setV('.target-ph1', p.ph1); setV('.target-ph2', p.ph2);
+                        setV('.target-ec1', p.ec1); setV('.target-ec2', p.ec2);
+                        setV('.target-light', p.light);
+
+                        const setT = (cls, v) => c.querySelector(cls).innerText = v || '00:00';
+                        setT('.ph-t1-s', p.ph_t1_s); setT('.ph-t1-e', p.ph_t1_e); setT('.ph-t2-s', p.ph_t2_s); setT('.ph-t2-e', p.ph_t2_e);
+                        setT('.ec-t1-s', p.ec_t1_s); setT('.ec-t1-e', p.ec_t1_e); setT('.ec-t2-s', p.ec_t2_s); setT('.ec-t2-e', p.ec_t2_e);
+                        setT('.dev-t1-s', p.dev_t1_s); setT('.dev-t1-e', p.dev_t1_e); setT('.dev-t2-s', p.dev_t2_s); setT('.dev-t2-e', p.dev_t2_e);
+                        if(p.name && p.name !== '-') c.querySelector('.cancel-btn').style.display = 'inline-block';
+                    }
+                });
+            }
+            if(data.temperature) { document.querySelector('#temperature .t1').innerText = data.temperature.t1 || 0; document.querySelector('#temperature .t2').innerText = data.temperature.t2 || 0; }
+            if(data.humidity) { document.querySelector('#humidity .h1').innerText = data.humidity.h1 || 0; document.querySelector('#humidity .h2').innerText = data.humidity.h2 || 0; }
+            if(data.schedule) {
+                document.querySelector('#schedule .on-time1').innerText = data.schedule.onTime1 || '00:00'; document.querySelector('#schedule .off-time1').innerText = data.schedule.offTime1 || '00:00';
+                document.querySelector('#schedule .on-time2').innerText = data.schedule.onTime2 || '00:00'; document.querySelector('#schedule .off-time2').innerText = data.schedule.offTime2 || '00:00';
+            }
+        });
+    }
+});
+</script>
+
+</body>
+</html>

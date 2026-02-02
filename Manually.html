@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Manually Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+<style>
+/* --- 🎨 1. สไตล์ CSS ธีมหลัก (เหมือนเดิม) --- */
+:root {
+  --bg-primary: #111111;
+  --bg-secondary: #222222;
+  --text-primary: #e7e7e7;
+  --text-secondary: #888888;
+  --text-grey: #bbbbbb;
+  --accent-green: #00ff88;
+  --accent-green-light: #bada55; 
+  --accent-red: #ff4444;
+}
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+* {
+  box-sizing: border-box;
+}
+
+/* --- 2. Layout หลัก (Sidebar + Main) (เหมือนเดิม) --- */
+.dashboard-container { display: flex; }
+.sidebar {
+  width: 250px;
+  background: var(--bg-secondary);
+  min-height: 100vh;
+  padding: 20px;
+  flex-shrink: 0;
+}
+.sidebar-logo {
+  text-align: center;
+  margin-bottom: 30px;
+}
+.sidebar-logo span {
+  font-size: 32px;
+  font-weight: bold;
+  color: var(--text-primary);
+  letter-spacing: 2px;
+  border: 3px solid var(--text-primary);
+  padding: 10px;
+  border-radius: 8px;
+}
+.nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nav-item a {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 16px;
+  transition: all 0.3s;
+}
+.nav-item a:hover {
+  background: #333;
+  color: var(--text-primary);
+}
+.nav-item.active a {
+  background: var(--accent-green-light);
+  color: var(--bg-primary);
+}
+.nav-item a i {
+  font-size: 24px;
+}
+
+/* --- 4. Main Content (เนื้อหาหลัก) (เหมือนเดิม) --- */
+.main-content {
+  flex: 1;
+  padding: 20px;
+}
+.main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+.main-header h1 {
+  font-size: 28px;
+  color: var(--text-primary);
+  margin: 0;
+}
+.datetime {
+  text-align: right;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+/* (Sensor Bar เหมือนเดิม) */
+.sensor-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+}
+.sensor-box {
+  background: var(--bg-secondary);
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.sensor-box i { font-size: 40px; color: var(--text-grey); }
+.sensor-info {
+  line-height: 1.3; 
+  display: flex;
+  flex-direction: column;
+}
+.sensor-value {
+  font-size: 26px;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+.sensor-unit {
+    font-size: 18px;
+    font-weight: normal;
+    color: #bbb;
+}
+.sensor-label-main { 
+  font-size: 14px;
+  color: var(--text-grey);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sensor-label-sub { 
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.sensor-box.temp i { color: #ff6b6b; }
+.sensor-box.humid i { color: #51c2d4; }
+.sensor-box.ph i { color: #c479ff; }
+.sensor-box.ec i { color: #32ff7e; }
+.sensor-box.light i { color: #fffa65; }
+
+/* (Grid Card เหมือนเดิม) */
+.grid-card {
+  background: var(--bg-secondary);
+  padding: 20px;
+  border-radius: 10px;
+  margin-top: 20px; /* (ระยะห่างจาก Sensor Bar) */
+}
+.grid-card h3 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: var(--text-primary);
+  font-size: 18px;
+  border-bottom: 1px solid #444;
+  padding-bottom: 10px;
+}
+
+/* --- 5. (สำคัญ!) สไตล์หน้า Manually (3 คอลัมน์) --- */
+/* (ใช้ชื่อคลาสใหม่ (d4-v3-) เพื่อแก้ Cache) */
+
+.d4-v3-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr; /* (3 คอลัมน์) */
+    gap: 20px 30px; /* (ระยะห่าง Row / Column) */
+    transition: opacity 0.3s; /* (เพิ่ม) เพื่อความสวยงามตอนปิด */
+}
+.d4-v3-col {
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* (ระยะห่างระหว่างอุปกรณ์) */
+}
+
+/* (สไตล์สวิตช์ Toggle) */
+.d4-v3-switch {
+  position:relative;
+  display:inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.d4-v3-switch input {opacity:0;width:0;height:0;}
+.d4-v3-slider-round {
+  position:absolute;
+  top:0; left:0; right:0; bottom:0;
+  background:#555;
+  border-radius: 22px;
+  transition:0.3s;
+  cursor:pointer;
+}
+.d4-v3-slider-round:before {
+  position:absolute;
+  content:"";
+  height:16px; width:16px;
+  left:3px; bottom:3px;
+  background:white;
+  border-radius:50%;
+  transition:0.3s;
+}
+input:checked + .d4-v3-slider-round { background: var(--accent-green); }
+input:checked + .d4-v3-slider-round:before { transform:translateX(18px); }
+
+/* (สไตล์อุปกรณ์แบบ Toggle Only) */
+.d4-v3-item.toggle-only {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #333;
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+.d4-v3-device-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-grey);
+}
+
+/* (สไตล์อุปกรณ์แบบ Slider) */
+.d4-v3-item.slider-device {
+    background: #333;
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+.d4-v3-slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.d4-v3-progress-container {
+  position:relative;
+  width:100%;
+  height: 8px;
+  background:#555;
+  border-radius: 8px;
+  overflow:hidden;
+  cursor:pointer;
+}
+.d4-v3-progress-fill {
+  position:absolute;
+  top:0; left:0;
+  height:100%;
+  background: var(--accent-green);
+  border-radius: 8px;
+  width:0%;
+  transition: width 0.2s;
+}
+.d4-v3-progress-value {
+  text-align:right;
+  margin-top:4px;
+  font-size:13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+
+/* --- (เพิ่ม) สไตล์สำหรับ Master Control --- */
+.master-toggle-item {
+    background-color: #3a3a3a;
+    border: 1px solid var(--text-secondary);
+    margin-bottom: 20px; /* (ระยะห่างจาก Grid) */
+}
+.master-toggle-item .d4-v3-device-name {
+    font-size: 16px;
+    color: var(--text-primary);
+    font-weight: bold;
+}
+
+/* (เพิ่ม) สไตล์สำหรับตอน Master ปิด (ปิดการใช้งาน Grid) */
+.d4-v3-grid.controls-disabled {
+    opacity: 0.4;
+    pointer-events: none; /* ป้องกันการคลิกและการโต้ตอบทั้งหมด */
+}
+.d4-v3-grid.controls-disabled .d4-v3-slider-round,
+.d4-v3-grid.controls-disabled .d4-v3-progress-container {
+    cursor: not-allowed;
+}
+
+
+/* --- 6. Responsive (สำหรับมือถือ) --- */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .sensor-row { grid-template-columns: repeat(2, 1fr); }
+  .d4-v3-grid { grid-template-columns: 1fr 1fr; } /* (เปลี่ยนเป็น 2 คอลัมน์) */
+}
+@media (max-width: 600px) {
+    .sensor-row { grid-template-columns: 1fr; }
+    .d4-v3-grid { grid-template-columns: 1fr; } /* (เปลี่ยนเป็น 1 คอลัมน์) */
+}
+</style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    
+ <nav class="sidebar">
+    <div class="sidebar-logo">
+        <span style="border:none; padding: 0;">GCSW</span>
+    </div>
+    <ul class="nav-list">
+        <li class="nav-item">
+            <a href="Dashboard.html">
+                <i class='bx bxs-dashboard'></i>
+                <span>Dashboard</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="Analytics.html"> 
+                <i class='bx bxs-bar-chart-alt-2'></i>
+                <span>Analytics</span>
+            </a>
+        </li>
+        <li class="nav-item active"> <a href="Manually.html">
+                <i class='bx bx-slider-alt'></i>
+                <span>Manually</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="Settings.html">
+                <i class='bx bxs-cog'></i>
+                <span>Settings</span>
+            </a>
+        </li>
+    </ul>
+</nav>
+
+    <main class="main-content">
+        
+        <header class="main-header">
+            <h1>Manually</h1> <div class="datetime">
+                <span id="current-date">Date: ...</span><br>
+                <span id="current-time">Time: ...</span>
+            </div>
+        </header>
+
+        <section class="sensor-row">
+            <div class="sensor-box temp">
+                <i class='bx bxs-thermometer'></i>
+                <div class="sensor-info">
+                    <span class="sensor-value" id="sensor-temp">0.0 <span class="sensor-unit">°C</span></span>
+                    <span class="sensor-label-main">Temperature</span>
+                    <span class="sensor-label-sub">Air Temperature (°C)</span>
+                </div>
+            </div>
+            <div class="sensor-box humid">
+                <i class='bx bxs-droplet'></i>
+                <div class="sensor-info">
+                    <span class="sensor-value" id="sensor-humid">0 <span class="sensor-unit">%</span></span>
+                    <span class="sensor-label-main">Humidity</span>
+                    <span class="sensor-label-sub">Relative Humidity (%RH)</span>
+                </div>
+            </div>
+            <div class="sensor-box ph">
+                <i class='bx bxs-vial'></i>
+                <div class="sensor-info">
+                    <span class="sensor-value" id="sensor-ph">0.0</span>
+                    <span class="sensor-label-main">Avg. pH</span>
+                    <span class="sensor-label-sub">Potential of Hydrogen ( pH )</span>
+                </div>
+            </div>
+            <div class="sensor-box ec">
+                <i class='bx bxs-leaf'></i>
+                <div class="sensor-info">
+                    <span class="sensor-value" id="sensor-ec">0</span>
+                    <span class="sensor-label-main">Avg. EC</span>
+                    <span class="sensor-label-sub">Electrical Conductivity ( ppm )</span>
+                </div>
+            </div>
+            <div class="sensor-box light">
+                <i class='bx bxs-sun'></i>
+                <div class="sensor-info">
+                    <span class="sensor-value" id="sensor-light">0</span>
+                    <span class="sensor-label-main">Light Level</span>
+                    <span class="sensor-label-sub">Light Intensity ( Lux )</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-card">
+            <h3>Device Control Panel</h3>
+            
+            <div class="d4-v3-item toggle-only master-toggle-item">
+                <span class="d4-v3-device-name">Master Manual Control</span>
+                <label class="d4-v3-switch">
+                    <input type="checkbox" id="master-manual-switch">
+                    <span class="d4-v3-slider-round"></span>
+                </label>
+            </div>
+            
+            <div class="d4-v3-grid">
+                
+                <div class="d4-v3-col">
+                    <div class="d4-v3-item slider-device">
+                        <div class="d4-v3-slider-header">
+                            <span class="d4-v3-device-name">Heater 1</span>
+                            <label class="d4-v3-switch"><input type="checkbox" id="switch-heater1-on-off"><span class="d4-v3-slider-round"></span></label>
+                        </div>
+                        <div class="d4-v3-progress-container" id="container-heater1" onclick="clickProgress(event,'heater1')">
+                            <div class="d4-v3-progress-fill" id="fill-heater1" style="width: 0%;"></div>
+                        </div>
+                        <span class="d4-v3-progress-value" id="value-heater1">0.0%</span>
+                    </div>
+                    <div class="d4-v3-item slider-device">
+                        <div class="d4-v3-slider-header">
+                            <span class="d4-v3-device-name">Heater 2</span>
+                            <label class="d4-v3-switch"><input type="checkbox" id="switch-heater2-on-off"><span class="d4-v3-slider-round"></span></label>
+                        </div>
+                        <div class="d4-v3-progress-container" id="container-heater2" onclick="clickProgress(event,'heater2')">
+                            <div class="d4-v3-progress-fill" id="fill-heater2" style="width: 0%;"></div>
+                        </div>
+                        <span class="d4-v3-progress-value" id="value-heater2">0.0%</span>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Oxy 1</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-OX1"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Oxy 2</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-OX2"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Oxy 3</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-OX3"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Light 1</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Light1"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Light 2</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Light2"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                </div>
+                
+                <div class="d4-v3-col">
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Light 3</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Light3"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">SOV 1</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-SOI1"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">SOV 2</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-SOI2"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">SOV 3</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-SOI3"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">SOV 4</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-SOI4"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">SOV 5</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-SOI5"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">SOV 6</span>
+                        <label class="d4-v3-switch"><input type="checkbox"id="switch-SOI6"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                </div>
+                
+                <div class="d4-v3-col">
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Acid pump</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Pump1"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Alkali pump</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Pump2"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Fert A pump</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Pump3"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    <div class="d4-v3-item toggle-only">
+                        <span class="d4-v3-device-name">Fert B pump</span>
+                        <label class="d4-v3-switch"><input type="checkbox" id="switch-Pump4"><span class="d4-v3-slider-round"></span></label>
+                    </div>
+                    
+                    <div class="d4-v3-item slider-device">
+                        <div class="d4-v3-slider-header">
+                            <span class="d4-v3-device-name">Evap pump</span>
+                            <label class="d4-v3-switch"><input type="checkbox" id="switch-evap-pump-on-off"><span class="d4-v3-slider-round"></span></label>
+                        </div>
+                        <div class="d4-v3-progress-container" id="container-evap-pump" onclick="clickProgress(event,'evap-pump')">
+                            <div class="d4-v3-progress-fill" id="fill-evap-pump" style="width: 0%;"></div>
+                        </div>
+                        <span class="d4-v3-progress-value" id="value-evap-pump">0.0%</span>
+                    </div>
+                    <div class="d4-v3-item slider-device">
+                        <div class="d4-v3-slider-header">
+                            <span class="d4-v3-device-name">Ventilation Fan</span>
+                            <label class="d4-v3-switch"><input type="checkbox" id="switch-vent-fan-on-off"><span class="d4-v3-slider-round"></span></label>
+                        </div>
+                        <div class="d4-v3-progress-container" id="container-vent-fan" onclick="clickProgress(event,'vent-fan')">
+                            <div class="d4-v3-progress-fill" id="fill-vent-fan" style="width: 0%;"></div>
+                        </div>
+                        <span class="d4-v3-progress-value" id="value-vent-fan">0.0%</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+    </main> 
+</div> 
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+
+    // 🔥 Firebase Config (ใช้ Config เดิม)
+    const firebaseConfig = {
+        apiKey: "AIzaSyC2R6F43-hKdOKMBg4Cs3Z5YSztwFrE2bM",
+        authDomain: "test-434fc.firebaseapp.com",
+        databaseURL: "https://test-434fc-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "test-434fc",
+        storageBucket: "test-434fc.firebasestorage.app",
+        messagingSenderId: "848902296999",
+        appId: "1:848902296999:web:69358d5d6bb7c3df509282",
+        measurementId: "G-F8ENJ0SDK9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const database = getDatabase(app);
+
+    // (เพิ่ม) ตัวแปร Global สำหรับสถานะ Master
+    let isMasterEnabled = true; 
+
+    // ------------------------------------------------
+    // 💡 (สำคัญ!) รายชื่ออุปกรณ์ (ตามโครงสร้าง d4.jpg)
+    // ------------------------------------------------
+    
+    // (สำคัญ!) (4 Sliders) (ลบ Light2, Light3 ออก)
+    const percentDevices = [ "heater1", "heater2", "evap-pump", "vent-fan" ];
+    
+    // (สำคัญ!) (16 Toggles) (เพิ่ม Light2, Light3)
+    const relayDevices_FIXED = [ 
+        "OX1", "OX2", "OX3", "Light1", "Light2", "Light3",
+        "SOI1", "SOI2", "SOI3", "SOI4", "SOI5", "SOI6",
+        "Pump1", "Pump2", "Pump3", "Pump4"
+    ];
+    
+    // ------------------------------------------------
+    // 💡 ฟังก์ชันควบคุม (จาก control.html เดิม)
+    // ------------------------------------------------
+
+    // ✅ ฟังก์ชันส่งค่าการเปิด/ปิด (0/1)
+    function setDeviceState(deviceId, path, state) {
+        const deviceRef = ref(database, `${path}/${deviceId}`);
+        set(deviceRef, state).catch((error) => {
+            console.error(`Error sending state for ${deviceId} in ${path}:`, error);
+        });
+    }
+
+    // ✅ ฟังก์ชันส่งค่า Percent (0-100)
+    function setPercentValue(deviceId, percent) {
+        const val = Math.max(0, Math.min(100, percent));
+        const percentRef = ref(database, `control_percent/${deviceId}`);
+        set(percentRef, Math.round(val)).catch(err => { 
+            console.error(`Error updating percent for ${deviceId}:`, err);
+        });
+    }
+    
+    // ✅ ฟังก์ชันคลิกบน Slider
+    window.clickProgress = function(e, deviceId){
+        if (!isMasterEnabled) return; // (เพิ่ม) เช็ค Master ก่อน
+        if (!percentDevices.includes(deviceId)) return;
+
+        const container = document.getElementById(`container-${deviceId}`);
+        const fill = document.getElementById(`fill-${deviceId}`);
+        const valText = document.getElementById(`value-${deviceId}`);
+        
+        if (!container || !fill || !valText) return; 
+
+        const rect = container.getBoundingClientRect();
+        const clientX = e.clientX || (e.touches && e.touches[0].clientX); 
+        if (!clientX) return;
+
+        const percent = ((clientX - rect.left) / rect.width) * 100;
+        const clamped = Math.max(0, Math.min(100, percent));
+
+        // อัพเดท UI ทันที
+        fill.style.width = clamped + "%";
+        valText.innerText = clamped.toFixed(1) + "%"; 
+        
+        // ส่งค่าไป Firebase
+        setPercentValue(deviceId, clamped);
+    }
+    
+    
+    // ------------------------------------------------
+    // 💡 (เพิ่ม) Master Manual Control
+    // ------------------------------------------------
+    
+    const masterSwitch = document.getElementById('master-manual-switch');
+    const controlGrid = document.querySelector('.d4-v3-grid');
+
+    // (เพิ่ม) ฟังก์ชันสำหรับเปิด/ปิดการใช้งาน UI ทั้งหมด
+    function setAllControlsEnabled(enabled) {
+        isMasterEnabled = enabled; // อัพเดทตัวแปร Global
+        
+        if (enabled) {
+            controlGrid.classList.remove('controls-disabled');
+        } else {
+            controlGrid.classList.add('controls-disabled');
+        }
+
+        // (สำรอง) ปิด/เปิด input ทั้งหมดโดยตรง
+        document.querySelectorAll('.d4-v3-grid input[type="checkbox"]').forEach(input => {
+            input.disabled = !enabled;
+        });
+    }
+
+    // (เพิ่ม) ฟังก์ชันสำหรับบังคับปิดอุปกรณ์ทั้งหมดใน Firebase
+    function forceAllDevicesOff() {
+        console.log("Master OFF: บังคับปิดอุปกรณ์ทั้งหมด...");
+        
+        // 1. ปิด Toggles (ใช้ List ที่แก้ไขแล้ว)
+        relayDevices_FIXED.forEach(id => {
+            setDeviceState(id, "Device_Relay", 0);
+        });
+
+        // 2. ปิด Sliders (ทั้ง toggle และ %)
+        percentDevices.forEach(id => {
+            // 2.1 ส่งค่าปิด (toggle) ไป Firebase
+            setDeviceState(`${id}-on-off`, "control_percent", 0);
+            
+            // 2.2 (ที่เพิ่ม!) ส่งค่า 0% ไป Firebase
+            setPercentValue(id, 0); 
+
+            // 2.3 (ที่เพิ่ม!) อัปเดต UI ให้เป็น 0% ทันที
+            const fill = document.getElementById(`fill-${id}`);
+            const valText = document.getElementById(`value-${id}`);
+            
+            if (fill && valText) {
+                fill.style.width = "0%";
+                valText.innerText = "0.0%";
+            }
+        });
+    }
+
+    // (เพิ่ม) 1. ส่งค่า Master Switch เมื่อกด
+    masterSwitch.addEventListener('change', (e) => {
+        const state = e.target.checked ? 1 : 0;
+        
+        // ส่งค่าไป Firebase (สมมติ Path)
+        setDeviceState("master_enable", "control_manual", state);
+
+        if (state === 0) {
+            // ถ้าปิด Master ให้สั่งปิดทุกอย่างทันที
+            forceAllDevicesOff();
+        }
+    });
+
+    // (เพิ่ม) 2. ฟังค่า Master Switch จาก Firebase
+    const masterRef = ref(database, 'control_manual/master_enable');
+    onValue(masterRef, (snapshot) => {
+        const state = snapshot.val();
+        const isEnabled = (state === 1);
+        
+        // อัพเดทปุ่ม Master
+        masterSwitch.checked = isEnabled;
+        
+        // เปิด/ปิด การควบคุมทั้งหมด
+        setAllControlsEnabled(isEnabled);
+    });
+
+
+    // ------------------------------------------------
+    // ⏰ นาฬิกาและวันที่ (Live)
+    // ------------------------------------------------
+    function updateClock() {
+        const now = new Date();
+        const dateStr = `Date: ${now.getDate()} / ${now.getMonth() + 1} / ${now.getFullYear()}`;
+        const timeStr = `Time: ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        
+        document.getElementById('current-date').innerText = dateStr;
+        document.getElementById('current-time').innerText = timeStr;
+    }
+    updateClock();
+    setInterval(updateClock, 1000); 
+
+    // ------------------------------------------------
+    // ⚡️ ดึงค่าจาก Firebase (Listeners) (โหลดทั้งหมด)
+    // ------------------------------------------------
+    
+    // --- 1. โหลดกลุ่ม Relay (Toggles) (ใช้ List ที่แก้ไขแล้ว) ---
+    relayDevices_FIXED.forEach(deviceId => {
+        const switchInput = document.getElementById(`switch-${deviceId}`);
+        if (switchInput) {
+            // 1.1 ส่งค่าเมื่อกด
+            switchInput.addEventListener('change', (e) => {
+                if (!isMasterEnabled) return; // (เพิ่ม) เช็ค Master ก่อน
+                
+                const state = e.target.checked ? 1 : 0;
+                setDeviceState(deviceId, "Device_Relay", state);
+            });
+            
+            // 1.2 ฟังค่าจาก Firebase
+            const deviceRef = ref(database, `Device_Relay/${deviceId}`);
+            onValue(deviceRef, (snapshot) => {
+                switchInput.checked = (snapshot.val() === 1);
+            });
+        }
+    });
+
+    // --- 2. โหลดกลุ่ม Percent (Sliders) ---
+    percentDevices.forEach(deviceId => {
+        const onOffDeviceId = `${deviceId}-on-off`;
+        const switchInput = document.getElementById(`switch-${onOffDeviceId}`);
+        const fill = document.getElementById(`fill-${deviceId}`);
+        const valText = document.getElementById(`value-${deviceId}`);
+
+        if (switchInput) {
+            // 2.1 ส่งค่า Toggle
+            switchInput.addEventListener('change', (e) => {
+                if (!isMasterEnabled) return; // (เพิ่ม) เช็ค Master ก่อน
+                
+                const state = e.target.checked ? 1 : 0;
+                setDeviceState(onOffDeviceId, "control_percent", state);
+            });
+            
+            // 2.2 ฟังค่า Toggle
+            const onOffRef = ref(database, `control_percent/${onOffDeviceId}`);
+            onValue(onOffRef, (snapshot) => {
+                switchInput.checked = (snapshot.val() === 1);
+            });
+        }
+        
+        if (fill && valText) {
+             // 2.3 ฟังค่า Percent (Slider)
+            const percentRef = ref(database, `control_percent/${deviceId}`);
+            onValue(percentRef, (snapshot) => {
+                let percentVal = snapshot.val();
+                if (typeof percentVal !== "number") {
+                    percentVal = 0;
+                }
+                const clamped = Math.max(0, Math.min(100, percentVal));
+                
+                fill.style.width = clamped + "%";
+                valText.innerText = clamped.toFixed(1) + "%";
+            });
+        }
+    });
+    
+    // ------------------------------------------------
+    // 📊 [!! แก้ตรงนี้ !!] ดึงค่า Sensor (ใส่ Path จริง)
+    // ------------------------------------------------
+    
+    // (Sensor Bar ด้านบน)
+    const plot1TempRef = ref(database, 'Sensors/Room1/Temperature');
+    onValue(plot1TempRef, (snapshot) => {
+        const temp = snapshot.val();
+        if (typeof temp === 'number') {
+            document.getElementById('sensor-temp').innerHTML = `${temp.toFixed(1)} <span class="sensor-unit">°C</span>`;
+        }
+    });
+    const plot1AirHumidRef = ref(database, 'Sensors/Room1/Humidity');
+    onValue(plot1AirHumidRef, (snapshot) => {
+        const humid = snapshot.val();
+         if (typeof humid === 'number') {
+            document.getElementById('sensor-humid').innerHTML = `${humid.toFixed(0)} <span class="sensor-unit">%</span>`;
+        }
+    });
+    const phRef = ref(database, 'Sensors/Water/pH');
+    onValue(phRef, (snapshot) => {
+        const ph = snapshot.val();
+         if (typeof ph === 'number') {
+            document.getElementById('sensor-ph').innerText = ph.toFixed(1);
+        }
+    });
+    const ecRef = ref(database, 'Sensors/Water/EC');
+    onValue(ecRef, (snapshot) => {
+        const ec = snapshot.val();
+         if (typeof ec === 'number') {
+            document.getElementById('sensor-ec').innerText = ec.toFixed(0);
+        }
+    });
+    const lightRef = ref(database, 'Sensors/Room1/Light');
+    onValue(lightRef, (snapshot) => {
+        const light = snapshot.val();
+         if (typeof light === 'number') {
+            document.getElementById('sensor-light').innerText = light.toFixed(0);
+        }
+    });
+
+</script>
+
+</body>
+</html>

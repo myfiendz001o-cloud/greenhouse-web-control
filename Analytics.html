@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Analytics</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+<link rel="stylesheet" href="analytics_styles.css"> 
+
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+</head>
+<body>
+
+<div class="dashboard-container">
+    
+<nav class="sidebar">
+    <div class="sidebar-logo"><span style="border:none; padding: 0;">GCSW</span></div>
+    <ul class="nav-list">
+        <li class="nav-item"> <a href="Dashboard.html"><i class='bx bxs-dashboard'></i><span>Dashboard</span></a></li>
+        <li class="nav-item active"> <a href="Analytics.html"><i class='bx bxs-bar-chart-alt-2'></i><span>Analytics</span></a></li>
+        <li class="nav-item"> <a href="Manually.html"><i class='bx bx-slider-alt'></i><span>Manually</span></a></li>
+        <li class="nav-item"> <a href="Settings.html"><i class='bx bxs-cog'></i><span>Settings</span></a></li>
+    </ul>
+</nav>
+
+    <main class="main-content">
+        <header class="main-header">
+            <h1>Analytics</h1> 
+            <div class="datetime">
+                <span id="current-date">Loading...</span>
+            </div>
+        </header>
+
+        <section class="grid-card">
+            <h3>Cultivation Timeline (Active)</h3>
+            <div class="d3-v2-gantt-container">
+                
+                <div class="gantt-scroll-wrapper" id="gantt-scroll-area">
+                    <div class="d3-v2-gantt-timeline" id="gantt-timeline-header"></div>
+                    
+                    <div id="gantt-rows-container">
+                        <p id="loading-message" style="color:var(--text-secondary); text-align:center;">
+                            ... Loading cultivation data ...
+                        </p>
+                    </div>
+                    
+                    </div>
+
+            </div>
+            <div class="d3-v2-gantt-legend">
+                <span class="done">Done</span>
+                <span class="on-going">On-Going</span>
+                <span class="upcoming">Nearing Completion</span>
+            </div>
+        </section>
+
+
+        <section class="grid-card">
+            
+            <h3>Plant Cultivation Statistics</h3>
+            
+
+            <div class="d3-v2-chart-controls">
+                <div class="chart-type-toggle">
+    <button id="btn-line" class="active">Line Chart</button>
+    <button id="btn-bar">Bar Chart</button>
+</div>
+                <div class="d3-v2-chart-tabs">
+                    <span class="d3-v2-chart-tab active">pH</span>
+                    <span class="d3-v2-chart-tab">EC (ppm)</span>
+                    <span class="d3-v2-chart-tab">Temp (°C)</span>
+                    <span class="d3-v2-chart-tab">RH (%)</span>
+                    <span class="d3-v2-chart-tab">Light (lux)</span>
+                </div>
+
+
+            </div>
+            <div id="apexChart" class="d3-v2-bar-chart-mockup"></div>
+            <div class="d3-v2-chart-legend-bottom">
+                <span class="c1">Cucumber</span>
+                <span class="c2">Green Oak</span>
+                <span class="c3">Scallions</span>
+            </div>
+        </section>
+    </main> 
+</div> 
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC2R6F43-hKdOKMBg4Cs3Z5YSztwFrE2bM",
+        authDomain: "test-434fc.firebaseapp.com",
+        databaseURL: "https://test-434fc-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "test-434fc",
+        storageBucket: "test-434fc.firebasestorage.app",
+        messagingSenderId: "848902296999",
+        appId: "1:848902296999:web:69358d5d6bb7c3df509282",
+        measurementId: "G-F8ENJ0SDK9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // --- 1. Clock ---
+    function updateClock() {
+        const now = new Date();
+        const dateStr = `Date: ${now.getDate().toString().padStart(2,'0')} / ${(now.getMonth() + 1).toString().padStart(2,'0')} / ${now.getFullYear()}`;
+        const timeStr = `Time: ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        document.getElementById('current-date').innerText = dateStr;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- 2. Gantt Chart Logic ---
+    const DAY_WIDTH_PX = 40; 
+    const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+    function parseDate(dateStr) {
+        if (!dateStr || dateStr === '-') return null;
+        const date = new Date(dateStr);
+        date.setHours(0,0,0,0);
+        return date;
+    }
+
+    async function initGanttChart() {
+        document.getElementById('loading-message').style.display = 'block';
+        
+        const configRef = ref(db, 'SmartFarm/Settings/Config');
+        let configSnapshot;
+        try {
+            configSnapshot = await get(configRef);
+        } catch (error) {
+            console.error("Error:", error);
+            return;
+        }
+
+        const settings = configSnapshot.val();
+        if (!settings || !settings.pots) {
+             document.getElementById('loading-message').innerText = '⚠️ No planting data found.';
+             return;
+        }
+
+        const rawPlants = settings.pots || [];
+        const plants = rawPlants
+            .filter(p => p.name && p.name !== '-' && p.date && p.harvest && Number(p.harvest) > 0)
+            .map((p, index) => {
+                const startDate = parseDate(p.date);
+                const duration = Number(p.harvest);
+                const endDate = new Date(startDate);
+                endDate.setDate(startDate.getDate() + duration);
+                endDate.setHours(0,0,0,0);
+
+                return {
+                    name: `Pot ${index + 1}: ${p.name}`,
+                    startDate: startDate,
+                    endDate: endDate,
+                    duration: duration,
+                };
+            });
+
+        if (plants.length === 0) {
+            document.getElementById('loading-message').innerText = '⚠️ No active planting data.';
+            return;
+        }
+        
+        document.getElementById('loading-message').style.display = 'none';
+
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        
+        let earliestDateMs = today.getTime();
+        let latestDateMs = today.getTime();
+
+        plants.forEach(plant => {
+            if (plant.startDate.getTime() < earliestDateMs) earliestDateMs = plant.startDate.getTime();
+            if (plant.endDate.getTime() > latestDateMs) latestDateMs = plant.endDate.getTime();
+        });
+
+        const viewStartDate = new Date(earliestDateMs);
+        viewStartDate.setDate(viewStartDate.getDate() - 5); 
+        viewStartDate.setHours(0,0,0,0);
+        
+        const viewEndDate = new Date(latestDateMs);
+        viewEndDate.setDate(viewEndDate.getDate() + 5); 
+        viewEndDate.setHours(0,0,0,0);
+
+        const totalDays = Math.ceil((viewEndDate.getTime() - viewStartDate.getTime()) / MS_PER_DAY);
+        const totalWidthPx = totalDays * DAY_WIDTH_PX;
+
+        const timelineHeader = document.getElementById('gantt-timeline-header');
+        const rowsContainer = document.getElementById('gantt-rows-container');
+
+        // Header: แสดงชื่อเดือนแบบย่อ (ไทย)
+        let htmlHeader = '';
+        for (let i = 0; i < totalDays; i++) {
+            const d = new Date(viewStartDate);
+            d.setDate(viewStartDate.getDate() + i);
+
+            // ✅ เปลี่ยนเป็นรูปแบบ "30 ธ.ค."
+            const dayLabel = `${d.getDate()} ${d.toLocaleString('th-TH', { month: 'short' })}`;
+            const isToday = (d.toDateString() === today.toDateString()) ? 'today' : '';
+            
+            htmlHeader += `<div class="timeline-day ${isToday}" style="width:${DAY_WIDTH_PX}px">${dayLabel}</div>`;
+        }
+        timelineHeader.innerHTML = htmlHeader;
+        timelineHeader.style.width = `${totalWidthPx + 120}px`; 
+
+        // Rows
+        let htmlRows = '';
+        plants.forEach(plant => {
+            const diffTimeStart = plant.startDate.getTime() - viewStartDate.getTime();
+            const diffDaysStart = diffTimeStart / MS_PER_DAY; 
+            
+            const leftPx = diffDaysStart * DAY_WIDTH_PX;
+            const widthPx = plant.duration * DAY_WIDTH_PX;
+            
+            // คำนวณความคืบหน้าเป็นเปอร์เซ็นต์
+            const diffTimeCurrent = today.getTime() - plant.startDate.getTime();
+            let currentDay = Math.floor(diffTimeCurrent / MS_PER_DAY);
+            if(currentDay < 0) currentDay = 0;
+
+            let percent = 0;
+            if (plant.duration > 0) percent = (currentDay / plant.duration) * 100;
+
+            let status = "";
+            let colorClass = "";
+            let forceStyle = ""; // ตัวแปรสำหรับบังคับสี
+
+            if (currentDay >= plant.duration) {
+                status = "Done";
+                colorClass = 'done';
+            } 
+            else if (percent >= 80) { 
+                // 🔵 เงื่อนไขสีฟ้า (Near Harvest เดิม)
+                status = "Near Harvest";
+                // ✅ แก้ไข: เปลี่ยน color: #fff เป็น color: #000 (สีดำ)
+                forceStyle = "background: linear-gradient(90deg, #00c4ff, #0091ff); color: #000; box-shadow: 0 0 10px rgba(0, 196, 255, 0.6); border: 1px solid #00c4ff;";
+            } 
+            else if (currentDay > 0) {
+                status = "On-Going";
+                colorClass = 'ongoing';
+            } 
+            else {
+                status = "Upcoming";
+                colorClass = 'upcoming';
+            }
+
+            htmlRows += `
+                <div class="d3-v2-gantt-row" style="width: ${totalWidthPx + 120}px">
+                    <div class="d3-v2-gantt-label">${plant.name}</div>
+                    <div class="d3-v2-gantt-bar-area" style="flex-grow: 1;">
+                        <div class="d3-v2-gantt-bar ${colorClass}" 
+                            style="left: ${leftPx}px; width: ${widthPx}px; ${forceStyle}">
+                            ${plant.name.split(':')[1].trim()} (${Math.min(currentDay, plant.duration)}/${plant.duration})
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        rowsContainer.innerHTML = htmlRows;
+        
+        // Scroll to Today
+        if (plants.length > 0) {
+            const scrollArea = document.getElementById('gantt-scroll-area');
+            const diffTimeToday = today.getTime() - viewStartDate.getTime();
+            const diffDaysToday = diffTimeToday / MS_PER_DAY;
+            const targetScrollX = (diffDaysToday * DAY_WIDTH_PX) - (scrollArea.clientWidth / 2);
+            
+            scrollArea.scrollLeft = Math.max(0, targetScrollX);
+        }
+    }
+
+    initGanttChart();
+
+
+</script>
+
+<script>
+// -----------------------------
+// CONFIG
+// -----------------------------
+const dataFiles = {
+    cucumber: "data/cucumber.json",
+    green_oak: "data/green_oak.json",
+    scallions: "data/scallions.json",
+    environment: "data/environment.json"
+};
+
+let apexChart = null; 
+let chartType = "line";
+const chartColors = ['#9f52ff', '#bada55', '#00c4ff'];
+
+// -----------------------------
+// LOAD JSON
+// -----------------------------
+async function loadJson(url) {
+    const res = await fetch(url);
+    if (!res.ok) {
+        console.error(`Failed to load JSON from ${url}: ${res.statusText}`);
+        return [];
+    }
+    return res.json();
+}
+
+// -----------------------------
+// AVERAGE PER DAY (เดิม) + ส่งคืนแบบ {date, value}
+// -----------------------------
+function averageDaily(data, key) {
+    if (!data || data.length === 0) return [];
+
+    const days = {};
+
+    data.forEach(item => {
+        const dateKey = new Date(item.date).toISOString().slice(0, 10);
+        if (!days[dateKey]) days[dateKey] = [];
+
+        if (item[key] !== undefined && item[key] !== null) {
+            days[dateKey].push(Number(item[key]));
+        }
+    });
+
+    const sorted = Object.keys(days).sort();
+
+    return sorted.map(d => {
+        const arr = days[d].filter(v => !isNaN(v));
+        const dateParts = d.split("-");
+        const label = `${dateParts[1]}/${dateParts[2]}/${dateParts[0].slice(2)}`;
+        return {
+            date: label,
+            y: arr.length > 0 ? (arr.reduce((a,b)=>a+b,0) / arr.length) : null
+        };
+    });
+}
+
+// -----------------------------
+// ⭐ รวมวันทั้งหมดให้ครบทุก series
+// -----------------------------
+function mergeDays(listA, listB, listC) {
+    const set = new Set();
+
+    [...listA, ...listB, ...listC].forEach(x => {
+        if (x && x.date) set.add(x.date);
+    });
+
+    return [...set].sort();
+}
+
+// -----------------------------
+// UPDATE CHART
+// -----------------------------
+async function updateChart(parameter) {
+    const is3Series = parameter === 'ph' || parameter === 'ec'; 
+    let seriesData = [];
+    let showLegend = true;
+
+    if (is3Series) {
+        const [cucumber, greenOak, scallions] = await Promise.all([
+            loadJson(dataFiles.cucumber),
+            loadJson(dataFiles.green_oak),
+            loadJson(dataFiles.scallions)
+        ]);
+
+        const C = averageDaily(cucumber, parameter);
+        const G = averageDaily(greenOak, parameter);
+        const S = averageDaily(scallions, parameter);
+
+        // ⭐ รวมวันทั้งหมด
+        const allDays = mergeDays(C, G, S);
+
+        // ⭐ map ให้ครบทุกวัน
+        const fullC = allDays.map(d => {
+            const found = C.find(x => x.date === d);
+            return { x: d, y: found ? found.y : null };
+        });
+        const fullG = allDays.map(d => {
+            const found = G.find(x => x.date === d);
+            return { x: d, y: found ? found.y : null };
+        });
+        const fullS = allDays.map(d => {
+            const found = S.find(x => x.date === d);
+            return { x: d, y: found ? found.y : null };
+        });
+
+        seriesData = [
+            { name: "Cucumber", data: fullC },
+            { name: "Green Oak", data: fullG },
+            { name: "Scallions", data: fullS }
+        ];
+        showLegend = true;
+
+    } else {
+        const envRaw = await loadJson(dataFiles.environment);
+        const envList = averageDaily(envRaw, parameter);
+
+        seriesData = [
+            { name: "Environment", data: envList.map(e => ({ x: e.date, y: e.y })) }
+        ];
+        showLegend = false;
+    }
+
+    const bottomLegend = document.querySelector(".d3-v2-chart-legend-bottom");
+    if(bottomLegend) bottomLegend.style.display = showLegend ? "flex" : "none";
+
+    const finalChartType = (chartType === 'line' ? 'line' : 'bar');
+
+    const options = {
+        chart: {
+            type: finalChartType,
+            height: 350,
+            toolbar: { show: true }
+        },
+        series: seriesData,
+        xaxis: { type: 'category' },
+        yaxis: {
+            title: { text: document.querySelector(".d3-v2-chart-tab.active").innerText },
+            labels: {
+                formatter: v => (v === null || isNaN(v) ? "" : v.toFixed(2))
+            }
+        },
+        stroke: { curve: 'smooth', width: finalChartType === 'line' ? 3 : 0 },
+        markers: { size: finalChartType === 'line' ? 4 : 0 },
+        colors: is3Series ? chartColors : ['#008FFB'],
+        dataLabels: { enabled: false },
+        legend: { show: false },
+        tooltip: {
+            shared: true,
+            intersect: false,
+            y: {
+                formatter: v => (v === null || isNaN(v) ? "-" : v.toFixed(2))
+            }
+        }
+    };
+
+    const chartContainer = document.getElementById("apexChart");
+
+    if (apexChart) {
+        apexChart.updateOptions(options);
+    } else {
+        apexChart = new ApexCharts(chartContainer, options);
+        apexChart.render();
+    }
+}
+
+// -----------------------------
+// TAB SWITCH
+// -----------------------------
+document.querySelectorAll(".d3-v2-chart-tab").forEach(tab => {
+    tab.onclick = () => {
+        document.querySelector(".d3-v2-chart-tab.active").classList.remove("active");
+        tab.classList.add("active");
+
+        const t = tab.innerText;
+        let key = "";
+        if (t.includes("pH")) key = "ph";
+        else if (t.includes("EC")) key = "ec";
+        else if (t.includes("Temp")) key = "temp";
+        else if (t.includes("RH")) key = "rh";
+        else if (t.includes("Light")) key = "light";
+
+        updateChart(key);
+    };
+});
+
+// -----------------------------
+// BUTTON: LINE / BAR
+// -----------------------------
+document.getElementById("btn-line").onclick = () => {
+    chartType = "line";
+    document.getElementById("btn-line").classList.add("active");
+    document.getElementById("btn-bar").classList.remove("active");
+
+    const t = document.querySelector(".d3-v2-chart-tab.active").innerText;
+    let key = "";
+    if (t.includes("pH")) key = "ph";
+    else if (t.includes("EC")) key = "ec";
+    else if (t.includes("Temp")) key = "temp";
+    else if (t.includes("RH")) key = "rh";
+    else if (t.includes("Light")) key = "light";
+
+    updateChart(key);
+};
+
+document.getElementById("btn-bar").onclick = () => {
+    chartType = "bar";
+    document.getElementById("btn-bar").classList.add("active");
+    document.getElementById("btn-line").classList.remove("active");
+
+    const t = document.querySelector(".d3-v2-chart-tab.active").innerText;
+    let key = "";
+    if (t.includes("pH")) key = "ph";
+    else if (t.includes("EC")) key = "ec";
+    else if (t.includes("Temp")) key = "temp";
+    else if (t.includes("RH")) key = "rh";
+    else if (t.includes("Light")) key = "light";
+
+    updateChart(key);
+};
+
+// -----------------------------
+// DEFAULT
+// -----------------------------
+updateChart("ph");
+
+</script>
+
+
+</body>
+</html>
